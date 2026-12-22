@@ -17,8 +17,10 @@ using StringTools;
 @:nullSafety
 class MonacoServer
 {
-	public static var DEFAULT_IP:String = '127.0.0.1';
-	public static var DEFAULT_PORT:Int = 8080;
+	public static final DEFAULT_IP:String = '127.0.0.1';
+	public static final DEFAULT_PORT:Int = 8080;
+	private static final TIMEOUT_DURATION:Float = 10;
+
 	public static var serverPort(default, null):Int = DEFAULT_PORT;
 	public static var server:Null<Socket>;
 	public static var running(default, null):AtomicBool = new AtomicBool(false);
@@ -29,7 +31,7 @@ class MonacoServer
 		// server.setBlocking(false);
 		final bindPort:Int = port == null ? 0 : port;
 		server.bind(new Host(DEFAULT_IP), bindPort);
-		server.listen(5);
+		server.listen(64);
 		serverPort = server.host().port;
 
 		running.store(true);
@@ -37,15 +39,21 @@ class MonacoServer
 		{
 			while (running.load())
 			{
+				if (server == null)
+					break;
+
 				try
 				{
-					var client = server.accept();
-					update(client, root);
-					Sys.sleep(0.01);
+					final client:Socket = server.accept();
+					Thread.create(() -> update(client, root));
 				}
 				catch (e:Exception)
 				{
-					trace('Failed to update the server: ${e.stack}');
+					if (!running.load())
+						break;
+
+					trace('Failed to accept a client: ${e.details()}');
+					Sys.sleep(0.05);
 				}
 			}
 		});
@@ -62,7 +70,18 @@ class MonacoServer
 	{
 		try
 		{
-			var requestLine:String = client.input.readLine();
+			client.setTimeout(TIMEOUT_DURATION);
+
+			var requestLine:String = '';
+			try
+			{
+				requestLine = client.input.readLine();
+			}
+			catch (e:Exception)
+			{
+				client.close();
+				return;
+			}
 
 			while (true)
 			{
@@ -104,7 +123,8 @@ class MonacoServer
 		}
 		catch (e:Exception)
 		{
-			trace('Update Error: ${e.stack}');
+			if (running.load())
+				trace('Update Error: ${e.details()}');
 		}
 
 		client.close();

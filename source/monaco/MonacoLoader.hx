@@ -2,6 +2,7 @@ package monaco;
 
 import haxe.Exception;
 import languageServer.HaxeLanguageServer;
+import utils.Util;
 import webview.WebView;
 import haxe.atomic.AtomicBool;
 
@@ -17,7 +18,15 @@ class MonacoLoader
 	{
 		MonacoServer.startServer('shadowcode');
 
-		webview = new WebView(debug);
+		final webview:WebView = new WebView(debug);
+		if (webview.getWindow() == null)
+		{
+			MonacoServer.closeServer();
+			Util.showError('Shadow Code', 'Failed to Create The Editor\'s window.');
+			return;
+		}
+
+		MonacoLoader.webview = webview;
 		webview.setTitle('Shadow Code');
 		webview.setSize(1280, 720, NONE);
 		HaxeLanguageServer.init();

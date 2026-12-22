@@ -8,6 +8,7 @@ using StringTools;
 #if windows
 @:cppInclude("windows.h")
 @:cppInclude("shellapi.h")
+@:cppInclude("string")
 @:cppNamespaceCode("
     static HHOOK g_webview2_hook = NULL;
 
@@ -40,9 +41,25 @@ class Util
 			if (infos == null)
 				return;
 			var str = haxe.Log.formatOutput(v, infos);
-			Sys.stdout().writeString(str + '\n');
-			Sys.stdout().flush();
+			try
+			{
+				Sys.stdout().writeString(str + '\n');
+				Sys.stdout().flush();
+			}
+			catch (e) {}
 		};
+		#end
+	}
+
+	public static function showError(title:String, message:String):Void
+	{
+		trace('$title: $message');
+		#if (windows && !macro)
+		untyped __cpp__('
+            std::wstring wideTitle({0}.wchar_str());
+            std::wstring wideMessage({1}.wchar_str());
+            ::hx::AutoGCFreeZone freeZone;
+            ::MessageBoxW(NULL, wideMessage.c_str(), wideTitle.c_str(), MB_OK | MB_ICONERROR | MB_TOPMOST)', title, message);
 		#end
 	}
 

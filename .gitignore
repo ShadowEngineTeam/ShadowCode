@@ -5,3 +5,4 @@ vs_Community.exe
 .DS_Store
 client/node_modules/*
 haxe-language-server/*
+cppia-template/cppia

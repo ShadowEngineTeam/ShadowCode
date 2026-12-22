@@ -1,0 +1,5 @@
+common.hxml
+--cpp export/mac
+-D mac
+-D HXCPP_ARM64
+-D HAXE_LANGUAGE_SERVER=bin/mac/haxe-language-server-arm64
