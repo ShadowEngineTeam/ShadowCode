@@ -1,3 +1,5 @@
 --main Main
 --class-path src
+--class-path cppia/stubs/src
+--class-path cppia/constant_stubs/src
 --cppia bin/main.cppia

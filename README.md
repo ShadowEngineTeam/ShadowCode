@@ -2,27 +2,21 @@
 An implementation of the Monaco Editor (using [monaco-vscode-api](https://github.com/CodinGame/monaco-vscode-api)) into a webview with functionality for the [Haxe Language Server](https://github.com/vshaxe/haxe-language-server) and local workspaces.
 
 # Building The Client
-The editor is written in JS because that's what Monaco Editor uses.
+The editor is written in TypeScript because that's what Monaco Editor uses.
 It's source can be found in the [client](https://github.com/ShadowEngineTeam/ShadowCode-Client/tree/main/) subbmodule.
-It uses Vite Build so you need to have npm installed to build it. You can also use bun if you're a freaky enough with JS shtuff
+It uses Vite Build so you need to have npm installed to build it.
 
 ```bash
 cd client
 npm install
 npm run build
 ```
-Or with bun (you freak)
 
-```bash
-cd client
-bun install
-bun run build
-```
 The output will automatically overwrite the compiled source in the [shadowcode](https://github.com/ShadowEngineTeam/ShadowCode/tree/main/shadowcode) folder which is embedded into the compiled haxe binary and loaded through the webview.
 
 # Building & Bundling The Haxe Language Server
 
-Haxe Language Server is written in Haxe (wow) then compiled to nodejs. We also bundle it into a binary to avoid requiring nodejs as a dependency when running a release build.
+Haxe Language Server is written in Haxe (wow) then compiled to nodejs.
 
 ## Building
 I have no fucking clue how to build that shit it always gave me errors so I just copied the language server from the vscode extension :pray:
@@ -51,55 +45,39 @@ Then finally run the build
 haxe build.hxml
 ```
 
-If it compiled for you then congrats the output should supposedly be in `haxe-language-server/bin/server.js` relative to the build.hxml. You might want to move it to `language-servers/haxe/server.js` on the ShadowCode source.
+If it compiled for you then congrats the output should supposedly be in `haxe-language-server/bin/server.js` relative to the build.hxml. Move it to `client/src/haxe/server/server.js` and build the client again.
 
-## Bundling
-We prebuild the compiled `server.js` into x64_86 and arm64 binaries using the npm [@yao-pkg/pkg](https://github.com/yao-pkg/pkg) for Windows, Linux and Mac.
-
-If you want to update the language server or build for armv7 then follow the build instructions below.
-
-First you must install the pkg library globally
-```bash
-npm install -g @yao-pkg/pkg
-```
-Then you may bundle it for the following targets:
-### Windows
-```bash
-pkg language-servers/haxe/server.js --targets node22-win-x64 --output bin/win/haxe-language-server-x64
-pkg language-servers/haxe/server.js --targets node22-win-arm64 --output bin/win/haxe-language-server-arm64
-```
-
-### Linux
-```bash
-pkg language-servers/haxe/server.js --targets node22-linuxstatic-x64 --output bin/linux/haxe-language-server-x64
-pkg language-servers/haxe/server.js --targets node22-linuxstatic-arm64 --output bin/linux/haxe-language-server-arm64
-```
-
-### macOS
-```bash
-pkg language-servers/haxe/server.js --targets node22-macos-x64 --output bin/mac/haxe-language-server-x64
-pkg language-servers/haxe/server.js --targets node22-macos-arm64 --output bin/mac/haxe-language-server-arm64
-```
-
-### NOTE
-The output MUST be on the bin folder so the haxe macro can pick it up when building the app. you may compile the server from a different source path but we drop it inside of `language-servers/haxe/server.js`.
+It was made for nodejs, but the client runs it in a web worker. `client/src/haxe/server/node.ts` replaces the parts of nodejs it uses, so a newer server might need more of them.
 
 # Building The App
 It's just a haxe C++ app so just make sure you have haxe, hxcpp and the target's required compiling stuff
 
-You need to install hxwebview through
+The native externs require the C++ libs' submodules:
 ```bash
-haxelib install hxwebview
+git submodule update --init
+```
+
+Then install [libhxcpp](https://github.com/ShadowEngineTeam/libhxcpp) and [hxwebview](https://github.com/ShadowEngineTeam/hxwebview) in a local repository:
+```bash
+haxelib newrepo
+haxelib git hxcpp https://github.com/ShadowEngineTeam/libhxcpp
+haxelib git hxwebview https://github.com/ShadowEngineTeam/hxwebview
 ```
 
 Then just run the build commad:
 ## Windows
 
 ```bash
-haxe build-win.hxml
+haxe build-win-x64.hxml
 ```
 
-The exe will be found in `./export/win/Main.exe` alongside it the required binaries are `WebView2Loader.dll` and `bin/haxe-language-server.exe`
+The exe will be found in `./export/win/Main.exe` alongside it the required binary is `WebView2Loader.dll`. Haxe has to be installed too
+
+The engine starts it with the mod's folder. To start it yourself, pass one:
+
+```bash
+./export/win/Main.exe cppia-template
+```
 
 ## Linux
 TBD

@@ -1,0 +1,71 @@
+<xml>
+	<pragma once="true" />
+
+	<set name="EFSW_DIR" value="${this_dir}/efsw" />
+	<set name="TINYFD_DIR" value="${this_dir}/tinyfiledialogs" />
+	<set name="TRASHCAN_DIR" value="${this_dir}/libtrashcan/src" />
+
+	<files id="native_libs">
+		<compilerflag value="-I${EFSW_DIR}/include" />
+		<compilerflag value="-I${EFSW_DIR}/src" />
+		<compilerflag value="-DNDEBUG" />
+		<compilerflag value="-DWIN32" if="windows" />
+
+		<file name="${EFSW_DIR}/src/efsw/Debug.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/DirectorySnapshot.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/DirectorySnapshotDiff.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/DirWatcherGeneric.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/FileActionBatch.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/FileInfo.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/FileSystem.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/FileWatcher.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/FileWatcherCWrapper.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/FileWatcherGeneric.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/FileWatcherImpl.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/Log.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/String.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/System.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/Watcher.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/WatcherGeneric.cpp" />
+		<file name="${EFSW_DIR}/src/efsw/platform/win/FileSystemImpl.cpp" if="windows" />
+		<file name="${EFSW_DIR}/src/efsw/platform/win/SystemImpl.cpp" if="windows" />
+		<file name="${EFSW_DIR}/src/efsw/FileWatcherWin32.cpp" if="windows" />
+		<file name="${EFSW_DIR}/src/efsw/WatcherWin32.cpp" if="windows" />
+		<file name="${EFSW_DIR}/src/efsw/platform/posix/FileSystemImpl.cpp" unless="windows" />
+		<file name="${EFSW_DIR}/src/efsw/platform/posix/SystemImpl.cpp" unless="windows" />
+		<file name="${EFSW_DIR}/src/efsw/FileWatcherFSEvents.cpp" if="macos" />
+		<file name="${EFSW_DIR}/src/efsw/FileWatcherKqueue.cpp" if="macos" />
+		<file name="${EFSW_DIR}/src/efsw/WatcherFSEvents.cpp" if="macos" />
+		<file name="${EFSW_DIR}/src/efsw/WatcherKqueue.cpp" if="macos" />
+		<file name="${EFSW_DIR}/src/efsw/FileWatcherInotify.cpp" if="linux" />
+		<file name="${EFSW_DIR}/src/efsw/WatcherInotify.cpp" if="linux" />
+
+		<file name="${TINYFD_DIR}/tinyfiledialogs.c" />
+		<file name="${TRASHCAN_DIR}/trashcan.c" />
+	</files>
+
+	<files id="haxe">
+		<compilerflag value="-I${EFSW_DIR}/include" />
+		<compilerflag value="-I${TINYFD_DIR}" />
+		<compilerflag value="-I${TRASHCAN_DIR}" />
+		<compilerflag value="-DWIN32" if="windows" />
+	</files>
+
+	<target id="haxe">
+		<files id="native_libs" />
+
+		<section if="windows">
+			<lib name="comdlg32.lib" />
+			<lib name="gdi32.lib" />
+			<lib name="ole32.lib" />
+			<lib name="shell32.lib" />
+			<lib name="user32.lib" />
+		</section>
+
+		<section if="macos">
+			<vflag name="-framework" value="CoreFoundation" />
+			<vflag name="-framework" value="CoreServices" />
+			<vflag name="-framework" value="Cocoa" />
+		</section>
+	</target>
+</xml>

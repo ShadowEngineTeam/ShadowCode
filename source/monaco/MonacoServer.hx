@@ -1,5 +1,6 @@
 package monaco;
 
+import bridge.Bridge;
 import haxe.atomic.AtomicBool;
 import haxe.io.Bytes;
 import haxe.io.Path;
@@ -17,7 +18,9 @@ using StringTools;
 @:nullSafety
 class MonacoServer
 {
+	public static  final DEV_SERVER:String = 'http://localhost:5173';
 	public static final DEFAULT_IP:String = '127.0.0.1';
+
 	public static final DEFAULT_PORT:Int = 8080;
 	private static final TIMEOUT_DURATION:Float = 10;
 
@@ -83,20 +86,58 @@ class MonacoServer
 				return;
 			}
 
+			var headers:Map<String, String> = [];
 			while (true)
 			{
 				var line:String = client.input.readLine();
 				if (line == null || line.length <= 0)
 					break;
+
+				var separator:Int = line.indexOf(':');
+				if (separator != -1)
+					headers.set(line.substr(0, separator).toLowerCase(), line.substr(separator + 1).trim());
 			}
 
 			var path:String = requestLine.split(" ")[1];
 			if (!path.startsWith('/'))
 				path = '/' + path;
 
+			var query:String = '';
 			var queryIndex = path.indexOf('?');
 			if (queryIndex != -1)
+			{
+				query = path.substr(queryIndex + 1);
 				path = path.substr(0, queryIndex);
+			}
+
+			if (path == Bridge.PATH)
+			{
+				var key:Null<String> = headers.get('sec-websocket-key');
+				if (key == null || query != 'token=${Bridge.token}')
+					client.output.writeString('HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n');
+				else
+					Bridge.serve(client, key);
+				client.close();
+				return;
+			}
+
+			if (path == Bridge.REQUEST_PATH)
+			{
+				if (query == 'token=${Bridge.token}')
+					answerRequest(client, Std.parseInt(headers.get('content-length') ?? '') ?? 0);
+				else
+					client.output.writeString('HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n');
+				client.close();
+				return;
+			}
+
+			if (path.split('/').contains('..') || path.contains('\\'))
+			{
+				sendError(client);
+				client.close();
+				return;
+			}
+
 			var absolutePath:String = root + path;
 
 			if (!exists(absolutePath))
@@ -135,6 +176,7 @@ class MonacoServer
 		if (running.load())
 		{
 			running.store(false);
+			Bridge.closeAll();
 			if (server != null)
 			{
 				server.close();
@@ -144,12 +186,28 @@ class MonacoServer
 		}
 	}
 
+	private static function answerRequest(client:Socket, length:Int):Void
+	{
+		final request:String = client.input.read(length).toString();
+		switch (Bridge.answer(Text(request)))
+		{
+			case Text(text):
+				final data:Bytes = Bytes.ofString(text);
+				client.output.writeString(formatData(data, Mime.ApplicationJson, DEV_SERVER));
+				client.output.write(data);
+			case Binary(data):
+				client.output.writeString(formatData(data, Mime.ApplicationOctetStream, DEV_SERVER));
+				client.output.write(data);
+		}
+		client.output.flush();
+	}
+
 	private static inline function exists(file:String):Bool
 	{
 		return FileSystem.exists(file) || Resource.listNames().contains(file);
 	}
 
-	private static inline function getData(file:String):Null<Bytes>
+	public static function getData(file:String):Null<Bytes>
 	{
 		if (FileSystem.exists(file))
 		{
@@ -160,9 +218,10 @@ class MonacoServer
 		return Resource.getBytes(file);
 	}
 
-	private static inline function formatData(data:Bytes, mime:String):String
+	private static inline function formatData(data:Bytes, mime:String, ?allowedPage:String):String
 	{
 		return "HTTP/1.1 200 OK\r\n"
+			+ (allowedPage == null ? '' : 'Access-Control-Allow-Origin: $allowedPage\r\n')
 			+ "Content-Type: "
 			+ mime
 			+ "\r\n"
@@ -186,6 +245,8 @@ class MonacoServer
 			case "js": Mime.ApplicationJavascript;
 			case "css": Mime.TextCss;
 			case "json": Mime.ApplicationJson;
+			case "wasm": "application/wasm";
+			case "svg": "image/svg+xml";
 			case "ttf": "font/ttf";
 			case "woff": "font/woff";
 			case "woff2": "font/woff2";

@@ -1,11 +1,8 @@
-package;
-
-import haxe.ds.Map;
+import flixel.FlxG;
 
 class Main
 {
-    public static function main()
+    public static function main():Void
     {
-        trace('Hello World');
     }
 }
