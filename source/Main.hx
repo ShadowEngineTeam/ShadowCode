@@ -5,6 +5,7 @@ import haxe.io.Path;
 import utils.Util;
 import monaco.MonacoLoader;
 import project.Project;
+import utils.SingleInstance;
 import sys.FileSystem;
 
 using StringTools;
@@ -38,6 +39,10 @@ class Main
 			return;
 		}
 
+		final serve:Bool = Sys.args().contains('--serve');
+		if (!serve && SingleInstance.checkOther(folder))
+			return;
+
 		final project:Project = new Project(folder, getArgument('--mod'), getArgument('--stubs'));
 		try
 		{
@@ -49,7 +54,7 @@ class Main
 			return;
 		}
 
-		if (Sys.args().contains('--serve'))
+		if (serve)
 			MonacoLoader.serve(project);
 		else
 			MonacoLoader.load(true, project);

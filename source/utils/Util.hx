@@ -52,7 +52,7 @@ class Util
 	}
 
 	#if !macro
-	static function showAlert(title:String, message:String, buttons:String, icon:String):Bool
+	public static function showAlert(title:String, message:String, buttons:String, icon:String):Bool
 	{
 		final text:ConstCharStar = message.replace("'", '’').replace('"', '”').replace('`', '’');
 		final caption:ConstCharStar = title;

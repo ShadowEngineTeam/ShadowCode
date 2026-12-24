@@ -63,6 +63,13 @@ static void waitForCloseEvent()
 	WaitForSingleObject(s_closeEvent, INFINITE);
 }
 
+static void focusWindow()
+{
+	if (IsIconic(s_window))
+		ShowWindow(s_window, SW_RESTORE);
+	SetForegroundWindow(s_window);
+}
+
 static void installProc()
 {
 	s_originalProc = (WNDPROC)SetWindowLongPtrW(s_window, GWLP_WNDPROC, (LONG_PTR)frameProc);
@@ -129,6 +136,7 @@ class WindowFrame
 	public static function registerHandlers():Void
 	{
 		Bridge.register('window.state', (_, _) -> {customFrame: custom, maximized: isMaximized()});
+		Bridge.register('window.focus', (_, _) -> {focused: focus()});
 		#if windows
 		Bridge.register('window.minimize', (_, _) -> post(untyped __cpp__('SC_MINIMIZE')));
 		Bridge.register('window.toggleMaximize', (_, _) -> isMaximized() ? post(untyped __cpp__('SC_RESTORE')) : post(untyped __cpp__('SC_MAXIMIZE')));
@@ -152,6 +160,20 @@ class WindowFrame
 	{
 		#if windows
 		return untyped __cpp__('s_window != NULL && IsZoomed(s_window)');
+		#else
+		return false;
+		#end
+	}
+
+	/**
+	 * @return Whether that's possible here.
+	 */
+	static function focus():Bool
+	{
+		#if windows
+		untyped __cpp__('focusWindow()');
+
+		return true;
 		#else
 		return false;
 		#end

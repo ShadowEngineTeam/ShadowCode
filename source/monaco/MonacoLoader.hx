@@ -6,6 +6,7 @@ import files.FileWatcher;
 import haxe.Exception;
 import languageServer.HaxeRunner;
 import project.Project;
+import utils.SingleInstance;
 import utils.Util;
 import webview.WebView;
 import window.WindowFrame;
@@ -39,6 +40,7 @@ class MonacoLoader
 		WindowFrame.init(webview, MonacoServer.getData('$CLIENT_FOLDER/icon.png'));
 		webview.setSize(1280, 720, NONE);
 		webview.navigate(getClientUrl());
+		SingleInstance.register();
 
 		running.store(true);
 		try
@@ -105,6 +107,7 @@ class MonacoLoader
 
 		running.store(false);
 		HaxeRunner.stop();
+		SingleInstance.unregister();
 		MonacoServer.closeServer();
 
 		if (webview != null)
