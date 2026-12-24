@@ -4,6 +4,7 @@
 --dce full
 --macro macros.AssetsMacro.build()
 -D desktop
+-D HAXE_OUTPUT_FILE=ShadowCode
 -D HXCPP_CPP17
 -D HXCPP_CHECK_POINTER
 -D HXCPP_STACK_LINE

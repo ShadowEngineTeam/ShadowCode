@@ -6,6 +6,7 @@ import haxe.Http;
 import haxe.Json;
 import haxe.io.Path;
 import monaco.MonacoServer;
+import project.Project;
 import sys.FileSystem;
 import sys.io.File;
 
@@ -19,6 +20,11 @@ import sys.io.File;
 class SingleInstance
 {
 	static inline final TIMEOUT:Float = 3;
+
+	/**
+	 * The files that have our address.
+	 */
+	static var files:Array<String> = [];
 
 	/**
 	 * Focuses the editor that's already open if it has the same project, or asks to close it.
@@ -40,16 +46,23 @@ class SingleInstance
 	/**
 	 * Has to be called after the server started.
 	 */
-	public static function register():Void
+	public static function register(project:Project):Void
 	{
-		File.saveContent(getFile(), getAddress());
+		files = [getFile(), project.getAddressFile()];
+		for (file in files)
+		{
+			FileSystem.createDirectory(Path.directory(file));
+			File.saveContent(file, getAddress());
+		}
 	}
 
 	public static function unregister():Void
 	{
-		final file:String = getFile();
-		if (FileSystem.exists(file) && File.getContent(file) == getAddress())
-			FileSystem.deleteFile(file);
+		for (file in files)
+		{
+			if (FileSystem.exists(file) && File.getContent(file) == getAddress())
+				FileSystem.deleteFile(file);
+		}
 	}
 
 	static function focus():Bool

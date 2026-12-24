@@ -51,6 +51,10 @@
 		<compilerflag value="-DWIN32" if="windows" />
 	</files>
 
+	<files id="rc">
+		<file name="${this_dir}/icon.rc" if="windows" />
+	</files>
+
 	<target id="haxe">
 		<files id="native_libs" />
 

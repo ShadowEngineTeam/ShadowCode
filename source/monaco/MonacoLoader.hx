@@ -40,7 +40,7 @@ class MonacoLoader
 		WindowFrame.init(webview, MonacoServer.getData('$CLIENT_FOLDER/icon.png'));
 		webview.setSize(1280, 720, NONE);
 		webview.navigate(getClientUrl());
-		SingleInstance.register();
+		SingleInstance.register(project);
 
 		running.store(true);
 		try

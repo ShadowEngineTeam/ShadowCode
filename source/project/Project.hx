@@ -47,8 +47,22 @@ class Project
 
 	public function registerHandlers():Void
 	{
+		Bridge.register('game.trace', (params, _) ->
+		{
+			Bridge.emit('game.trace', {text: params.text});
+
+			return null;
+		});
 		Bridge.register('project.build', (_, _) -> build());
 		Bridge.register('project.restoreBackup', (_, _) -> restoreBackup());
+	}
+
+	/**
+	 * Has our address while the project is open, the game sends the mod's traces to it.
+	 */
+	public function getAddressFile():String
+	{
+		return Path.join([folder, DATA_FOLDER, 'address']);
 	}
 
 	/**

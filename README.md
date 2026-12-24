@@ -71,18 +71,38 @@ Then just run the build commad:
 haxe build-win-x64.hxml
 ```
 
-The exe will be found in `./export/win/Main.exe` alongside it the required binary is `WebView2Loader.dll`. Haxe has to be installed too
+The exe will be found in `./export/win/ShadowCode.exe`. Haxe has to be installed too
 
 The engine starts it with the project, the folder of the mod to build into, and the `cppia.zip` that comes with the engine. To start it yourself, pass them:
 
 ```bash
-./export/win/Main.exe projects/mymod --mod mods/mymod --stubs cppia.zip
+./export/win/ShadowCode.exe projects/mymod --mod mods/mymod --stubs cppia.zip
 ```
 
 A project has its code in `source`, starting with `Main.hx`. Files in `assets` get copied to the mod. A `build.hxml` is only needed for macros and defines. See `cppia-template` for an example.
 
 ## Linux
-TBD
+GTK 3 and WebKitGTK 4.1 are required, on Ubuntu 24.04:
+```bash
+sudo apt install g++ libgtk-3-dev libwebkit2gtk-4.1-dev
+```
+
+```bash
+haxe build-linux-x64.hxml
+```
+
+The output would be at `./export/linux/ShadowCode`.
+`build-linux-arm64.hxml` and `build-linux-armv7.hxml` are available for other architectures
+
+`libgtk-3-0t64` and `libwebkit2gtk-4.1-0` are enough to just run the editor. But Alerts need `zenity` or `kdialog` to show up
 
 ## OSX
-TBD
+Only requires xcode to be installed
+
+```bash
+haxe build-mac-arm64.hxml
+```
+
+The output would be at `./export/mac/ShadowCode`.
+`build-mac-x64.hxml` is available for intel macs
+

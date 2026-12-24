@@ -1,0 +1,4 @@
+common.hxml
+--cpp export/mac64
+-D mac
+-D HXCPP_M64
