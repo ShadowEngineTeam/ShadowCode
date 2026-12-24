@@ -142,6 +142,8 @@ class Project
 		final arguments:Array<String> = getHaxeArguments(newFile).concat(['-debug', '-D', 'message.reporting=classic']);
 		final result:HaxeResult = HaxeRunner.run('haxe', arguments);
 		final success:Bool = result.code == 0;
+		final messages:Array<String> = success ? copyAssets(modFolder) : [];
+		// The game loads the mod again when this changes, so everything else has to be there already
 		if (success)
 			replace(newFile, file);
 
@@ -149,7 +151,7 @@ class Project
 			success: success,
 			seconds: Timer.stamp() - start,
 			output: result.output + result.errors,
-			messages: success ? copyAssets(modFolder) : []
+			messages: messages
 		};
 	}
 
