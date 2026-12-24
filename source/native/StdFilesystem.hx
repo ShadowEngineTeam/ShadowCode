@@ -25,6 +25,12 @@ extern class StdFilesystem
 	static function removeAll(path:StdPath, error:StdErrorCode):SizeT;
 
 	/**
+	 * Replaces the file that is already there, unlike Haxe's own on Windows.
+	 */
+	@:native('std::filesystem::rename')
+	static function rename(path:StdPath, newPath:StdPath, error:StdErrorCode):Void;
+
+	/**
 	 * In milliseconds, but counted from a different year on every system.
 	 */
 	extern static inline function getModifiedTime(path:StdPath, error:StdErrorCode):Float

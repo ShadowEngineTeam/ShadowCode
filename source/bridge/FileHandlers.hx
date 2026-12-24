@@ -87,7 +87,7 @@ class FileHandlers
 	/**
 	 * In milliseconds. `FileSystem.stat` only has seconds, too rough to notice every outside change.
 	 */
-	static function getModifiedTime(path:String):Float
+	public static function getModifiedTime(path:String):Float
 	{
 		final seconds:Float = FileSystem.stat(path).mtime.getTime();
 		final precise:Float = StdFilesystem.getModifiedTime(StdFilesystem.path(path), StdErrorCode.create());

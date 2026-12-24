@@ -91,6 +91,24 @@ class Util
 		return folder;
 	}
 
+	/**
+	 * For files that can be made again at any time.
+	 */
+	public static function getCacheFolder():String
+	{
+		final home:Null<String> = Sys.getEnv(#if windows 'LOCALAPPDATA' #else 'HOME' #end);
+		if (home == null)
+			throw 'Could not find the cache folder';
+
+		final folder:String = Path.join([
+			Path.normalize(home),
+			#if windows 'ShadowCode' #elseif mac 'Library/Caches/ShadowCode' #else '.cache/ShadowCode' #end
+		]);
+		FileSystem.createDirectory(folder);
+
+		return folder;
+	}
+
 	public static function applyBackslashes(path:String, force:Bool = false):String
 	{
 		if (#if windows true #else force #end)

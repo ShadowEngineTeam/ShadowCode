@@ -6,8 +6,16 @@ import haxe.Exception;
 import haxe.io.Bytes;
 import haxe.io.Input;
 import sys.io.Process;
+import sys.thread.Lock;
 import sys.thread.Mutex;
 import sys.thread.Thread;
+
+typedef HaxeResult =
+{
+	var code:Null<Int>;
+	var output:String;
+	var errors:String;
+}
 
 /**
  * Runner & handler for the haxe language server
@@ -40,13 +48,21 @@ class HaxeRunner
 	}
 
 	/**
-	 * Waits for it to finish, only meant for commands with little output.
+	 * Waits for it to finish.
 	 */
-	static function run(program:String, args:Array<String>):Dynamic
+	public static function run(program:String, args:Array<String>):HaxeResult
 	{
 		final process:Process = open(program, args);
+		var errors:String = '';
+		final done:Lock = new Lock();
+		// Both at once, Haxe would wait forever if one of them got full
+		Thread.create(() ->
+		{
+			errors = process.stderr.readAll().toString();
+			done.release();
+		});
 		final output:String = process.stdout.readAll().toString();
-		final errors:String = process.stderr.readAll().toString();
+		done.wait();
 		final code:Null<Int> = process.exitCode();
 		process.close();
 

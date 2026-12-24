@@ -1,8 +1,10 @@
 package;
 
+import haxe.Exception;
 import haxe.io.Path;
 import utils.Util;
 import monaco.MonacoLoader;
+import project.Project;
 import sys.FileSystem;
 
 using StringTools;
@@ -23,41 +25,56 @@ class Main
 
 	private static function loadMonaco():Void
 	{
-		var cwd:Null<String> = findProject();
-		if (cwd == null)
+		final folder:Null<String> = getArgument(null);
+		if (folder == null)
 		{
 			Util.showError('Shadow Code', 'No project path was provided.');
 			return;
 		}
 
-		if (!Util.isDirectory(cwd))
+		if (!Util.isDirectory(folder))
 		{
-			Util.showError('Shadow Code', 'No project was found at: $cwd');
+			Util.showError('Shadow Code', 'No project was found at: $folder');
 			return;
 		}
 
-		var hxml:String = Path.join([cwd, 'build.hxml']);
-		var name:String = Path.withoutDirectory(cwd);
+		final project:Project = new Project(folder, getArgument('--mod'), getArgument('--stubs'));
+		try
+		{
+			project.open();
+		}
+		catch (e:Exception)
+		{
+			Util.showError('Shadow Code', 'The project could not be prepared: ${e.message}');
+			return;
+		}
+
 		if (Sys.args().contains('--serve'))
-		{
-			MonacoLoader.serve(cwd, hxml, name);
-			return;
-		}
-
-		MonacoLoader.load(true, cwd, hxml, name);
+			MonacoLoader.serve(project);
+		else
+			MonacoLoader.load(true, project);
 	}
 
 	/**
-	 * The mod's folder, given as an argument by the engine.
+	 * The path after an option, or the one that isn't after any. The engine starts us with:
+	 *
+	 * `Main projects/mymod --mod mods/mymod --stubs cppia.zip`
 	 */
-	private static function findProject():Null<String>
+	private static function getArgument(option:Null<String>):Null<String>
 	{
+		var last:Null<String> = null;
 		for (arg in Sys.args())
 		{
 			if (arg.startsWith('--'))
+			{
+				last = arg == '--serve' ? null : arg;
 				continue;
+			}
 
-			return Path.removeTrailingSlashes(FileSystem.absolutePath(arg));
+			if (last == option)
+				return Path.removeTrailingSlashes(Path.normalize(FileSystem.absolutePath(arg)));
+
+			last = null;
 		}
 
 		return null;

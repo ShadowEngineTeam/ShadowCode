@@ -5,6 +5,7 @@ import bridge.FileHandlers;
 import files.FileWatcher;
 import haxe.Exception;
 import languageServer.HaxeRunner;
+import project.Project;
 import utils.Util;
 import webview.WebView;
 import window.WindowFrame;
@@ -20,9 +21,9 @@ class MonacoLoader
 
 	public static inline final CLIENT_FOLDER:String = 'shadowcode';
 
-	public static function load(debug:Bool = false, cwd:String, hxml:String, ?workspaceName:String):Void
+	public static function load(debug:Bool = false, project:Project):Void
 	{
-		registerHandlers(cwd, hxml, workspaceName);
+		registerHandlers(project);
 		MonacoServer.startServer(CLIENT_FOLDER);
 
 		final webview:WebView = new WebView(debug);
@@ -56,9 +57,9 @@ class MonacoLoader
 	 * Start the client without a webview.
 	 * Useful for running the editor on your own browser
 	 */
-	public static function serve(cwd:String, hxml:String, ?workspaceName:String):Void
+	public static function serve(project:Project):Void
 	{
-		registerHandlers(cwd, hxml, workspaceName);
+		registerHandlers(project);
 		MonacoServer.startServer(CLIENT_FOLDER);
 		running.store(true);
 
@@ -79,20 +80,21 @@ class MonacoLoader
 		return '#port=${MonacoServer.serverPort}&token=${Bridge.token}';
 	}
 
-	private static function registerHandlers(cwd:String, hxml:String, workspaceName:Null<String>):Void
+	private static function registerHandlers(project:Project):Void
 	{
 		final userData:String = Util.getUserDataFolder();
 		Bridge.register('app.info', (_, _) -> {
 			protocol: Bridge.PROTOCOL_VERSION,
 			platform: Sys.systemName(),
-			root: cwd,
+			root: project.folder,
 			userData: userData,
-			hxml: hxml,
-			name: workspaceName
+			haxeArguments: project.getHaxeArguments(),
+			name: project.name
 		});
-		FileHandlers.register([cwd, userData]);
-		FileWatcher.start(cwd);
-		HaxeRunner.registerHandlers(cwd);
+		FileHandlers.register([project.folder, userData]);
+		FileWatcher.start(project.folder);
+		HaxeRunner.registerHandlers(project.folder);
+		project.registerHandlers();
 		WindowFrame.registerHandlers();
 	}
 

@@ -73,11 +73,13 @@ haxe build-win-x64.hxml
 
 The exe will be found in `./export/win/Main.exe` alongside it the required binary is `WebView2Loader.dll`. Haxe has to be installed too
 
-The engine starts it with the mod's folder. To start it yourself, pass one:
+The engine starts it with the project, the folder of the mod to build into, and the `cppia.zip` that comes with the engine. To start it yourself, pass them:
 
 ```bash
-./export/win/Main.exe cppia-template
+./export/win/Main.exe projects/mymod --mod mods/mymod --stubs cppia.zip
 ```
+
+A project has its code in `source`, starting with `Main.hx`. Files in `assets` get copied to the mod. A `build.hxml` is only needed for macros and defines. See `cppia-template` for an example.
 
 ## Linux
 TBD
