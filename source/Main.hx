@@ -26,7 +26,7 @@ class Main
 
 	private static function loadMonaco():Void
 	{
-		final folder:Null<String> = getArgument(null);
+		final folder:Null<String> = getArgument(null) #if mobile ?? Project.getEmptyFolder() #end;
 		if (folder == null)
 		{
 			Util.showError('Shadow Code', 'No project path was provided.');
@@ -90,7 +90,7 @@ class Main
 	 *
 	 * `Main projects/mymod --mod mods/mymod --stubs cppia.zip`
 	 */
-	private static function getArgument(option:Null<String>):Null<String>
+	public static function getArgument(option:Null<String>):Null<String>
 	{
 		var last:Null<String> = null;
 		for (arg in getArguments())

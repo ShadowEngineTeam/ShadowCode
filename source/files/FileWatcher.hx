@@ -45,6 +45,15 @@ class FileWatcher
 
 	static var missed:Bool = false;
 
+	static var isSending:Bool = false;
+
+	/**
+	 * Only the open folder is watched, phones can open another one.
+	 */
+	static var current:Null<EfswWatcher> = null;
+
+	static final watching:Mutex = new Mutex();
+
 	/**
 	 * Whether `sendChanges` was already woken up for the pending changes.
 	 */
@@ -52,10 +61,15 @@ class FileWatcher
 
 	public static function start(root:String):Void
 	{
+		final isFirst:Bool = !isSending;
+		isSending = true;
 		Thread.create(() ->
 		{
+			watching.acquire();
 			watch(root);
-			sendChanges();
+			watching.release();
+			if (isFirst)
+				sendChanges();
 		});
 	}
 
@@ -122,7 +136,10 @@ class FileWatcher
 
 		// Linux goes through every folder here, which can take a while
 		Gc.enterGCFreeZone();
+		if (current != null)
+			Efsw.release(current);
 		final watcher:EfswWatcher = Efsw.create(0);
+		current = watcher;
 		final id:Int = Efsw.addWatch(watcher, folder, Callable.fromStaticFunction(onChange), 1, null, 0, null, Callable.fromStaticFunction(onMissed));
 		Efsw.watch(watcher);
 		Gc.exitGCFreeZone();

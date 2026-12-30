@@ -29,6 +29,9 @@ extern class Efsw
 	@:native('efsw_watch')
 	static function watch(watcher:EfswWatcher):Void;
 
+	@:native('efsw_release')
+	static function release(watcher:EfswWatcher):Void;
+
 	@:native('efsw_getlasterror')
 	static function getLastError():ConstCharStar;
 }

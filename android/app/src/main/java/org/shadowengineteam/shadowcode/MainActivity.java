@@ -2,7 +2,6 @@ package org.shadowengineteam.shadowcode;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -25,7 +24,6 @@ import android.system.Os;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
@@ -37,15 +35,12 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Button;
-import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import org.haxe.HXCPP;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -54,8 +49,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.Arrays;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
 /**
  * Starts Shadow Code, which is a local server here, and shows its page.
@@ -69,16 +64,16 @@ public class MainActivity extends Activity
 	private static final long STACK_SIZE = 16 * 1024 * 1024;
 
 	/**
-	 * The project that runs in this process, it can only have one.
+	 * The server stays when Android makes the activity again.
 	 */
-	private static String runningProject = null;
+	private static boolean isRunning = false;
 
 	private final Handler handler = new Handler(Looper.getMainLooper());
 	private FrameLayout root;
-	private View start;
 	private TextView text;
 	private WebView webView;
 	private ValueCallback<Uri[]> chosenFiles;
+	private boolean waitsForStorage = false;
 
 	@Override
 	protected void onCreate(Bundle state)
@@ -115,6 +110,9 @@ public class MainActivity extends Activity
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
 			getWindow().setDecorFitsSystemWindows(false);
 
+		// Android gives the one from the game again, but another folder can be open since then
+		if (state != null || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0)
+			setIntent(new Intent());
 		open(getIntent());
 	}
 
@@ -126,44 +124,34 @@ public class MainActivity extends Activity
 		open(intent);
 	}
 
+	/**
+	 * Without a folder from the game it's the one from the last time, or none.
+	 */
 	private void open(Intent intent)
 	{
+		waitsForStorage = false;
 		SharedPreferences last = getSharedPreferences("last", MODE_PRIVATE);
 		Uri address = intent.getData();
-		if (address != null && address.getQueryParameter("project") != null)
+		boolean isFromGame = address != null && address.getQueryParameter("project") != null && address.getQueryParameter("game") != null;
+		if (isFromGame)
+		{
 			save(address.getQueryParameter("project"), address.getQueryParameter("mod"));
-		// Opening another folder from the editor keeps the game
-		if (address != null && address.getQueryParameter("game") != null)
 			last.edit().putString("game", address.getQueryParameter("game")).putString("root", new File(address.getQueryParameter("project")).getParentFile().getParent()).commit();
+		}
 
 		String project = last.getString("project", null);
-		String mod = last.getString("mod", null);
-		if (project == null)
-		{
-			showStart();
-			return;
-		}
-
-		if (runningProject != null && !runningProject.equals(project))
-		{
-			// The editor keeps a backup of what isn't saved
-			Intent restart = Intent.makeRestartActivityTask(getComponentName());
-			restart.setPackage(getPackageName());
-			startActivity(restart);
-			Runtime.getRuntime().exit(0);
-			return;
-		}
-
-		if (webView != null)
-			return;
-
-		if (!canUse(new File(project)))
+		if (isFromGame && !canUse(new File(project)))
 		{
 			askForStorage();
 			return;
 		}
+		if (project != null && !new File(project).canWrite())
+			save(null, null);
 
-		start(project, mod);
+		if (webView == null)
+			start();
+		else if (isFromGame)
+			openInEditor();
 	}
 
 	private void save(String project, String mod)
@@ -172,100 +160,19 @@ public class MainActivity extends Activity
 	}
 
 	/**
-	 * Has the folders of mods and their code. It's the one of the game once that opened something, and our own without the game.
+	 * The page asks for the folder itself when it's still loading.
 	 */
-	private File getRoot()
+	private void openInEditor()
 	{
-		String root = getSharedPreferences("last", MODE_PRIVATE).getString("root", null);
-
-		return root == null ? getExternalFilesDir(null) : new File(root);
-	}
-
-	/**
-	 * For when it's opened without the game.
-	 */
-	private void showStart()
-	{
-		LinearLayout list = new LinearLayout(this);
-		list.setOrientation(LinearLayout.VERTICAL);
-		text.setText("Shadow Code\n\nTo edit a mod of Shadow Engine, select it in the editors menu there and open Code Editor. Or start here:");
-		hideStart();
-		list.addView(text);
-		addButton(list, "New Mod", this::askForName);
-		addButton(list, "Open Folder", () -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), CHOOSE_FOLDER));
-
-		File[] projects = new File(getRoot(), "projects").listFiles(File::isDirectory);
-		if (projects != null)
+		try
 		{
-			Arrays.sort(projects);
-			for (File project : projects)
-				addButton(list, project.getName(), () -> openMod(project.getName()));
+			copyStubs();
 		}
-
-		ScrollView scroll = new ScrollView(this);
-		scroll.setFillViewport(true);
-		list.setGravity(Gravity.CENTER);
-		scroll.addView(list);
-		root.addView(scroll);
-		start = scroll;
-	}
-
-	private void hideStart()
-	{
-		((ViewGroup) text.getParent()).removeView(text);
-		root.removeView(start);
-		start = null;
-	}
-
-	private void addButton(LinearLayout list, String name, Runnable onTap)
-	{
-		Button button = new Button(this);
-		button.setText(name);
-		button.setAllCaps(false);
-		button.setOnClickListener((view) -> onTap.run());
-		list.addView(button, new LinearLayout.LayoutParams((int) (240 * getResources().getDisplayMetrics().density), LinearLayout.LayoutParams.WRAP_CONTENT));
-	}
-
-	private void askForName()
-	{
-		EditText name = new EditText(this);
-		name.setSingleLine();
-		new AlertDialog.Builder(this).setTitle("Name of the mod").setView(name).setNegativeButton("Cancel", null).setPositiveButton("Create", (dialog, button) ->
+		catch (IOException exception)
 		{
-			if (!openMod(name.getText().toString().trim()))
-				Toast.makeText(this, "Mods can only have letters, numbers, spaces, - and _ in their name", Toast.LENGTH_LONG).show();
-		}).show();
-	}
-
-	/**
-	 * A new one gets an example.
-	 *
-	 * @return Whether the name can be used.
-	 */
-	private boolean openMod(String name)
-	{
-		if (!name.matches("[\\p{L}\\p{N}_-][\\p{L}\\p{N} ._-]*"))
-			return false;
-
-		save(new File(getRoot(), "projects/" + name).getPath(), new File(getRoot(), "mods/" + name).getPath());
-		open(new Intent());
-
-		return true;
-	}
-
-	/**
-	 * Only the ones in projects are mods, the rest can only be edited.
-	 */
-	private void openFolder(File folder)
-	{
-		if (folder.getParentFile() != null && folder.getParentFile().equals(new File(getRoot(), "projects")))
-		{
-			openMod(folder.getName());
-			return;
+			Toast.makeText(this, exception.getMessage(), Toast.LENGTH_LONG).show();
 		}
-
-		save(folder.getPath(), null);
-		open(new Intent());
+		webView.evaluateJavascript("window.shadowCodeOpen && window.shadowCodeOpen()", null);
 	}
 
 	private static boolean canUse(File project)
@@ -278,8 +185,8 @@ public class MainActivity extends Activity
 	 */
 	private void askForStorage()
 	{
-		// Only visible when there's no editor yet
-		text.setText("Shadow Code can't use the files of Shadow Engine.\n\nAllow it to manage all files, then come back.");
+		showProblem("Shadow Code can't use the files of Shadow Engine.\n\nAllow it to manage all files, then come back.");
+		waitsForStorage = true;
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
 		{
 			if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
@@ -289,7 +196,7 @@ public class MainActivity extends Activity
 
 		if (Environment.isExternalStorageManager())
 		{
-			text.setText("Shadow Code can't use the files of Shadow Engine.\n\nBoth apps have to come from the same release.");
+			showProblem("Shadow Code can't use the files of Shadow Engine.\n\nBoth apps have to come from the same release.");
 			return;
 		}
 
@@ -303,11 +210,19 @@ public class MainActivity extends Activity
 		}
 	}
 
+	private void showProblem(String problem)
+	{
+		text.setText(problem);
+		// It's behind the editor
+		if (webView != null)
+			Toast.makeText(this, problem, Toast.LENGTH_LONG).show();
+	}
+
 	@Override
 	protected void onRestart()
 	{
 		super.onRestart();
-		if (webView == null && runningProject == null)
+		if (waitsForStorage)
 			open(getIntent());
 	}
 
@@ -318,25 +233,23 @@ public class MainActivity extends Activity
 			open(getIntent());
 	}
 
-	private void start(String project, String mod)
+	private void start()
 	{
-		hideStart();
-		root.addView(text);
 		text.setText("Starting Shadow Code");
 		File status = new File(getFilesDir(), "status");
-		if (runningProject == null)
+		if (!isRunning)
 		{
 			status.delete();
+			SharedPreferences last = getSharedPreferences("last", MODE_PRIVATE);
 			try
 			{
-				File stubs = new File(getFilesDir(), "cppia.zip");
-				copyStubs(stubs);
+				copyStubs();
 				Os.setenv("HOME", getFilesDir().getPath(), true);
 				Os.setenv("TMPDIR", getCacheDir().getPath(), true);
 				Os.setenv("SHADOW_CODE_STATUS", status.getPath(), true);
-				Os.setenv("SHADOW_CODE_PROJECT", project, true);
-				Os.setenv("SHADOW_CODE_MOD", mod == null ? "" : mod, true);
-				Os.setenv("SHADOW_CODE_STUBS", stubs.getPath(), true);
+				Os.setenv("SHADOW_CODE_PROJECT", last.getString("project", ""), true);
+				Os.setenv("SHADOW_CODE_MOD", last.getString("mod", ""), true);
+				Os.setenv("SHADOW_CODE_STUBS", new File(getFilesDir(), "cppia.zip").getPath(), true);
 			}
 			catch (IOException | ErrnoException exception)
 			{
@@ -344,7 +257,7 @@ public class MainActivity extends Activity
 				return;
 			}
 
-			runningProject = project;
+			isRunning = true;
 			new Thread(null, () ->
 			{
 				System.loadLibrary("ShadowCode");
@@ -358,8 +271,9 @@ public class MainActivity extends Activity
 	/**
 	 * What mods are compiled with. Each version of the game has its own, so it's taken from the installed one. Ours is for when there's none.
 	 */
-	private void copyStubs(File target) throws IOException
+	private void copyStubs() throws IOException
 	{
+		File target = new File(getFilesDir(), "cppia.zip");
 		String game = getSharedPreferences("last", MODE_PRIVATE).getString("game", null);
 		try
 		{
@@ -543,14 +457,8 @@ public class MainActivity extends Activity
 			file = null;
 		}
 
-		if (webView == null)
-		{
-			if (file != null)
-				openFolder(file);
-			return;
-		}
-
-		webView.evaluateJavascript("window.shadowCodeChosen(" + (file == null ? "null" : JSONObject.quote(file.getPath())) + ")", null);
+		if (webView != null)
+			webView.evaluateJavascript("window.shadowCodeChosen(" + (file == null ? "null" : JSONObject.quote(file.getPath())) + ")", null);
 	}
 
 	/**
@@ -632,16 +540,25 @@ public class MainActivity extends Activity
 		}
 
 		@JavascriptInterface
-		public void openProject(String project, String mod)
+		public String getRoot()
 		{
-			Uri address = new Uri.Builder().scheme("shadowcode").authority("open").appendQueryParameter("project", project).appendQueryParameter("mod", mod).build();
-			handler.post(() -> open(new Intent(Intent.ACTION_VIEW, address)));
+			String root = getSharedPreferences("last", MODE_PRIVATE).getString("root", null);
+
+			return root != null && new File(root).canWrite() ? root : getExternalFilesDir(null).getPath();
 		}
 
 		@JavascriptInterface
-		public void openMod(String name)
+		public String getLast()
 		{
-			handler.post(() -> MainActivity.this.openMod(name));
+			SharedPreferences last = getSharedPreferences("last", MODE_PRIVATE);
+
+			return new JSONArray(Arrays.asList(last.getString("project", ""), last.getString("mod", ""))).toString();
+		}
+
+		@JavascriptInterface
+		public void remember(String folder, String mod)
+		{
+			save(folder, mod);
 		}
 
 		@JavascriptInterface

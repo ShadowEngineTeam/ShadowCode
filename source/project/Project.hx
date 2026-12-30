@@ -37,6 +37,17 @@ class Project
 	final stubs:Null<Stubs>;
 	final building:Mutex = new Mutex();
 
+	/**
+	 * For when no folder is open, like in VS Code. The editor always needs one, so this is empty and never shown.
+	 */
+	public static function getEmptyFolder():String
+	{
+		final folder:String = Path.join([Util.getUserDataFolder(), 'empty']);
+		FileSystem.createDirectory(folder);
+
+		return folder;
+	}
+
 	public function new(folder:String, ?modFolder:String, ?stubsZip:String)
 	{
 		this.folder = folder;

@@ -16,8 +16,6 @@ permissions:
 
 env:
   HAXE_VERSION: 4.3.7
-  # main once CPPIA is there
-  ENGINE_BRANCH: feature/cppia
   # The same as Shadow Engine
   NDK_TAG: "r30"
   NDK_VERSION: ""
@@ -119,7 +117,6 @@ jobs:
         uses: actions/checkout@main
         with:
           repository: ShadowEngineTeam/FNF-Shadow-Engine
-          ref: ${{ env.ENGINE_BRANCH }}
           path: engine
 
       - name: Setup Haxe

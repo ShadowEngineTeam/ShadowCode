@@ -1,11 +1,14 @@
 package monaco;
 
 import bridge.Bridge;
+import sys.FileSystem;
+import bridge.BridgeError;
 import bridge.FileHandlers;
 import files.FileWatcher;
 import haxe.macro.Compiler;
 import haxe.Exception;
 import languageServer.HaxeRunner;
+import haxe.io.Path;
 import project.ExtensionFiles;
 import project.Project;
 import utils.SingleInstance;
@@ -106,6 +109,29 @@ class MonacoLoader
 		return '#port=${MonacoServer.serverPort}&token=${Bridge.token}';
 	}
 
+	#if mobile
+	/**
+	 * The page reloads after this.
+	 */
+	private static function open(folder:String, mod:Null<String>):Dynamic
+	{
+		FileSystem.createDirectory(folder);
+		if (!Util.isDirectory(folder))
+			throw new BridgeError('NoPermissions', 'The folder can not be used: $folder');
+
+		final project:Project = new Project(folder, mod, Main.getArgument('--stubs'));
+		// Fails here when nothing can be written
+		FileSystem.createDirectory(Path.directory(project.getAddressFile()));
+		project.open();
+		HaxeRunner.stop();
+		SingleInstance.unregister();
+		registerHandlers(project);
+		SingleInstance.register(project);
+
+		return null;
+	}
+	#end
+
 	private static function registerHandlers(project:Project):Void
 	{
 		final userData:String = Util.getUserDataFolder();
@@ -117,7 +143,8 @@ class MonacoLoader
 			userData: userData,
 			haxeArguments: project.getHaxeArguments(),
 			name: project.name,
-			haxe: Compiler.getDefine('haxe')
+			haxe: Compiler.getDefine('haxe'),
+			hasFolder: project.folder != Project.getEmptyFolder()
 		});
 		FileHandlers.register([project.folder, userData]);
 		FileWatcher.start(project.folder);
@@ -127,6 +154,7 @@ class MonacoLoader
 		#if mobile
 		Bridge.register('window.state', (_, _) -> {customFrame: false, maximized: false});
 		Bridge.register('window.focus', (_, _) -> {focused: false});
+		Bridge.register('project.open', (params, _) -> open(params.folder, params.mod));
 		#else
 		WindowFrame.registerHandlers();
 		#end
