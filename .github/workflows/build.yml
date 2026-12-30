@@ -1,0 +1,171 @@
+name: Build
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, like 1.0.0
+        required: true
+        type: string
+      release:
+        description: Publish it as a release
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+env:
+  HAXE_VERSION: 4.3.7
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  desktop:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Windows-i686, os: windows-2022, defines: -D windows -D HXCPP_M32}
+          - {name: Windows-x86_64, os: windows-2022, defines: -D windows -D HXCPP_M64}
+          - {name: Windows-ARM64, os: windows-2022, defines: -D windows -D HXCPP_ARM64}
+          - {name: Linux-i686, os: ubuntu-22.04, defines: -D linux -D HXCPP_M32, arch: ":i386", packages: gcc-12-i686-linux-gnu g++-12-i686-linux-gnu libstdc++-12-dev-i386-cross}
+          - {name: Linux-x86_64, os: ubuntu-22.04, defines: -D linux -D HXCPP_M64, packages: gcc-12 g++-12}
+          - {name: Linux-ARMV7, os: ubuntu-22.04-arm, defines: -D linux -D HXCPP_ARMV7, arch: ":armhf", packages: gcc-12-arm-linux-gnueabihf g++-12-arm-linux-gnueabihf libstdc++-12-dev-armhf-cross}
+          - {name: Linux-ARM64, os: ubuntu-22.04-arm, defines: -D linux -D HXCPP_ARM64, packages: gcc-12 g++-12}
+          - {name: macOS, os: macos-15, defines: -D mac}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@main
+        with:
+          submodules: true
+
+      - name: Setup Haxe
+        uses: ShadowEngineTeam/setup-haxe@main
+        with:
+          haxe-version: ${{ env.HAXE_VERSION }}
+
+      - name: Install Dependencies for Linux
+        if: ${{ startsWith(matrix.name, 'Linux') }}
+        run: |
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc
+          echo "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-23 main" | sudo tee /etc/apt/sources.list.d/llvm.list
+          if [ -n "${{ matrix.arch }}" ]; then sudo dpkg --add-architecture "$(echo "${{ matrix.arch }}" | tr -d :)"; fi
+          sudo apt update
+          sudo apt install -y clang-23 lld-23 llvm-23 ${{ matrix.packages }} libgtk-3-dev${{ matrix.arch }} libwebkit2gtk-4.1-dev${{ matrix.arch }}
+          for tool in clang clang++ ld.lld llvm-ar llvm-ranlib llvm-strip; do
+            sudo ln -sf "/usr/bin/$tool-23" "/usr/local/bin/$tool"
+          done
+
+      - name: Install Libraries
+        shell: bash
+        run: |
+          haxelib git hxcpp https://github.com/ShadowEngineTeam/libhxcpp --quiet
+          haxelib git hxwebview https://github.com/ShadowEngineTeam/hxwebview --quiet
+
+      - name: Compile
+        shell: bash
+        run: |
+          mkdir out
+          case "${{ matrix.name }}" in
+            macOS)
+              haxe common.hxml --cpp export/arm64 ${{ matrix.defines }} -D HXCPP_ARM64
+              haxe common.hxml --cpp export/x86_64 ${{ matrix.defines }} -D HXCPP_M64
+              lipo -create export/arm64/ShadowCode export/x86_64/ShadowCode -output out/ShadowCode
+              codesign --force --sign - out/ShadowCode
+              ;;
+            Windows*)
+              haxe common.hxml --cpp export/build ${{ matrix.defines }}
+              cp export/build/ShadowCode.exe out/
+              ;;
+            *)
+              haxe common.hxml --cpp export/build ${{ matrix.defines }}
+              cp export/build/ShadowCode out/
+              ;;
+          esac
+
+      - name: Zip
+        shell: bash
+        run: |
+          cd out
+          7z a -tzip "../ShadowCode-${{ matrix.name }}.zip" .
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@main
+        with:
+          name: ShadowCode-${{ matrix.name }}
+          path: ShadowCode-${{ matrix.name }}.zip
+          if-no-files-found: error
+
+  android:
+    name: Android
+    runs-on: ubuntu-24.04
+    env:
+      ANDROID_HOST: linux-x86_64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@main
+        with:
+          submodules: true
+
+      - name: Extract Keystore
+        env:
+          SE_KEYSTORE_FILE: ${{ secrets.SE_KEYSTORE_FILE }}
+          SE_KEYSTORE_INFO_FILE: ${{ secrets.SE_KEYSTORE_INFO_FILE }}
+        run: |
+          # Android only lets it use the files of the game when both have the same key
+          if [ -z "$SE_KEYSTORE_FILE" ] || [ -z "$SE_KEYSTORE_INFO_FILE" ]; then
+            echo "::error::SE_KEYSTORE_FILE and SE_KEYSTORE_INFO_FILE are missing, this repository needs access to them"
+            exit 1
+          fi
+          mkdir "$RUNNER_TEMP/keystore"
+          echo "$SE_KEYSTORE_FILE" | base64 --decode > "$RUNNER_TEMP/keystore/key.keystore"
+          echo "$SE_KEYSTORE_INFO_FILE" | base64 --decode > "$RUNNER_TEMP/keystore/keystore.json"
+
+      - name: Setup Haxe
+        uses: ShadowEngineTeam/setup-haxe@main
+        with:
+          haxe-version: ${{ env.HAXE_VERSION }}
+
+      - name: Setup Java
+        uses: actions/setup-java@main
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Install Libraries
+        run: haxelib git hxcpp https://github.com/ShadowEngineTeam/libhxcpp --quiet
+
+      - name: Compile
+        run: |
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME"
+          haxe build-android-arm64.hxml
+          haxe build-android-armv7.hxml
+
+      - name: Make APK
+        run: |
+          (cd android && ./gradlew assembleRelease --no-daemon -Pkeystore="$RUNNER_TEMP/keystore" -PappVersion="$VERSION" -PbuildNumber="$GITHUB_RUN_NUMBER")
+          mv android/app/build/outputs/apk/release/app-release.apk ShadowCode-Android.apk
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@main
+        with:
+          name: ShadowCode-Android
+          path: ShadowCode-Android.apk
+          if-no-files-found: error
+
+  release:
+    name: Release
+    if: ${{ inputs.release }}
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download Builds
+        uses: actions/download-artifact@main
+        with:
+          merge-multiple: true
+
+      - name: Publish Release
+        run: gh release create "$VERSION" ShadowCode-* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes

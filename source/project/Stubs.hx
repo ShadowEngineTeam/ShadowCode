@@ -85,13 +85,16 @@ class Stubs
 				version = File.getContent(path);
 		}
 
+		// The features of the engine, older ones don't have them
+		final defines:String = Path.join([folder, 'defines.hxml']);
 		final content:String = [
 			'--class-path $folder/src',
 			'-D dll_import=$folder/export_classes.info',
 			// Without it, the language server refuses inline functions like the ones of iterators after a build
 			"--macro haxe.macro.Compiler.addGlobalMetadata('', '@:runtime', true, false, true)",
 			// Mods remember the engine they were made for
-			'--resource $folder/version.txt@shadow_engine_version:$version'
+			'--resource $folder/version.txt@shadow_engine_version:$version',
+			names.exists('defines.hxml') ? File.getContent(defines) : ''
 		].join('\n');
 		if (!FileSystem.exists(hxml) || File.getContent(hxml) != content)
 			save(hxml, Bytes.ofString(content));
