@@ -65,6 +65,7 @@
 		<file name="${LUAU_DIR}/Ast/src/Location.cpp" />
 		<file name="${LUAU_DIR}/Ast/src/Parser.cpp" />
 		<file name="${this_dir}/luau/LuaCheck.cpp" />
+		<file name="${this_dir}/BigStack.cpp" />
 	</files>
 
 	<files id="libhaxe">

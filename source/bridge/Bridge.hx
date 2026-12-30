@@ -84,7 +84,7 @@ class Bridge
 	public static function emit(event:String, params:Dynamic, ?body:Bytes):Void
 	{
 		final header:Dynamic = {event: event, params: params};
-		final message:WebSocketMessage = body == null ? Text(Json.stringify(header)) : Binary(pack(header, body));
+		final message:WebSocketMessage = body == null ? Text(toJson(header)) : Binary(pack(header, body));
 		for (connection in currentConnections())
 			send(connection, message);
 	}
@@ -137,7 +137,7 @@ class Bridge
 			if (result != null && result is Bytes)
 				return Binary(pack({id: id}, result));
 
-			return Text(Json.stringify({id: id, result: result}));
+			return Text(toJson({id: id, result: result}));
 		}
 		catch (e:BridgeError)
 		{
@@ -163,12 +163,20 @@ class Bridge
 
 	static function createError(id:Null<Int>, code:String, message:String):WebSocketMessage
 	{
-		return Text(Json.stringify({id: id, error: {code: code, message: message}}));
+		return Text(toJson({id: id, error: {code: code, message: message}}));
+	}
+
+	/**
+	 * Haxe leaves out some characters that JSON can't have like that, and the page would drop the whole message.
+	 */
+	static function toJson(value:Dynamic):String
+	{
+		return ~/[\x00-\x1f]/g.map(Json.stringify(value), (found) -> '\\u' + StringTools.hex(found.matched(0).charCodeAt(0) ?? 0, 4));
 	}
 
 	static function pack(header:Dynamic, body:Bytes):Bytes
 	{
-		final json:Bytes = Bytes.ofString(Json.stringify(header));
+		final json:Bytes = Bytes.ofString(toJson(header));
 		final packed:Bytes = Bytes.alloc(4 + json.length + body.length);
 		packed.setInt32(0, json.length);
 		packed.blit(4, json, 0, json.length);

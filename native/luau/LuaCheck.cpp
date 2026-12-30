@@ -21,9 +21,70 @@ struct GlobalFinder : Luau::AstVisitor
 	std::vector<Luau::AstExprGlobal *> written;
 	std::vector<Luau::AstExprGlobal *> called;
 	std::vector<Luau::AstExprGlobal *> read;
+	std::unordered_set<Luau::AstLocal *> localFunctions;
+	std::vector<Luau::AstExprCall *> withText;
+
+	const char *code;
+	std::vector<size_t> lines{0};
+
+	GlobalFinder(const char *code, size_t length) : code(code)
+	{
+		for (size_t i = 0; i < length; i++)
+			if (code[i] == '\n')
+				lines.push_back(i + 1);
+	}
+
+	bool visit(Luau::AstStatLocalFunction *node) override
+	{
+		localFunctions.insert(node->name);
+
+		return true;
+	}
+
+	bool visit(Luau::AstStatLocal *node) override
+	{
+		for (size_t i = 0; i < node->vars.size && i < node->values.size; i++)
+			if (canBeFunction(node->values.data[i]))
+				localFunctions.insert(node->vars.data[i]);
+
+		return true;
+	}
+
+	/**
+	 * Like `local add = math.add`.
+	 */
+	static bool canBeFunction(Luau::AstExpr *value)
+	{
+		return value->is<Luau::AstExprFunction>() || value->is<Luau::AstExprIndexName>() || value->is<Luau::AstExprGlobal>() || value->is<Luau::AstExprLocal>();
+	}
+
+	/**
+	 * `tag'.x'` calls tag, but it's really a missing `..` or `,`. Lua only complains when it runs.
+	 */
+	void checkText(Luau::AstExprCall *node)
+	{
+		if (node->args.size != 1 || !node->args.data[0]->is<Luau::AstExprConstantString>())
+			return;
+
+		const Luau::Position &start = node->args.data[0]->location.begin;
+		const Luau::Position &end = node->location.end;
+		if (code[lines[end.line] + end.column - 1] == ')' || start.line != node->func->location.end.line)
+			return;
+
+		if (auto *local = node->func->as<Luau::AstExprLocal>())
+		{
+			if (localFunctions.count(local->local) == 0)
+				withText.push_back(node);
+		}
+		else if (node->func->is<Luau::AstExprGlobal>() || node->func->is<Luau::AstExprCall>() || node->func->is<Luau::AstExprGroup>())
+			withText.push_back(node);
+	}
 
 	bool visit(Luau::AstStatAssign *node) override
 	{
+		for (size_t i = 0; i < node->vars.size && i < node->values.size; i++)
+			if (auto *global = node->vars.data[i]->as<Luau::AstExprGlobal>(); global != nullptr && canBeFunction(node->values.data[i]))
+				functions.insert(global->name.value);
 		for (Luau::AstExpr *target : node->vars)
 		{
 			if (auto *global = target->as<Luau::AstExprGlobal>())
@@ -54,6 +115,7 @@ struct GlobalFinder : Luau::AstVisitor
 
 	bool visit(Luau::AstExprCall *node) override
 	{
+		checkText(node);
 		auto *global = node->func->as<Luau::AstExprGlobal>();
 		if (global == nullptr)
 			return true;
@@ -100,8 +162,14 @@ char *checkLua(const char *code, size_t length)
 	// Half of the code can be missing with an error
 	if (parsed.errors.empty())
 	{
-		GlobalFinder finder;
+		GlobalFinder finder(code, length);
 		parsed.root->visit(&finder);
+		for (Luau::AstExprCall *call : finder.withText)
+		{
+			auto *global = call->func->as<Luau::AstExprGlobal>();
+			if (global == nullptr || finder.functions.count(global->name.value) == 0)
+				add(result, 'T', call->args.data[0]->location, global == nullptr ? "" : global->name.value);
+		}
 		auto addMissing = [&](char kind, const std::vector<Luau::AstExprGlobal *> &globals) {
 			for (Luau::AstExprGlobal *global : globals)
 			{

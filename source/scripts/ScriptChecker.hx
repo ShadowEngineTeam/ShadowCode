@@ -4,7 +4,6 @@ import bridge.Bridge;
 import cpp.ConstCharStar;
 import haxe.Exception;
 import hscript.Expr;
-import hscript.Parser;
 import scripts.ScriptNames;
 
 /**
@@ -13,12 +12,53 @@ import scripts.ScriptNames;
 @:nullSafety
 @:buildXml('<include name="../../native/Build.xml" />')
 @:cppInclude('luau/LuaCheck.h')
+@:cppInclude('BigStack.h')
 class ScriptChecker
 {
 	public static function registerHandlers():Void
 	{
-		Bridge.register('scripts.checkLua', (_, body) -> checkLua(body?.toString() ?? ''));
-		Bridge.register('scripts.checkHScript', (_, body) -> checkHScript(body?.toString() ?? ''));
+		Bridge.register('scripts.checkLua', (_, body) -> withBigStack(() -> checkLua(body?.toString() ?? '')));
+		Bridge.register('scripts.checkHScript', (_, body) -> withBigStack(() -> checkHScript(body?.toString() ?? '')));
+	}
+
+	/**
+	 * Parsers call themselves for everything inside of something else.
+	 */
+	static function withBigStack<T>(check:Void->T):T
+	{
+		var result:Null<T> = null;
+		var error:Null<Exception> = new Exception('There was no thread for it');
+		final job:Void->Void = () ->
+		{
+			try
+			{
+				result = check();
+				error = null;
+			}
+			catch (e:Exception)
+			{
+				error = e;
+			}
+		};
+
+		untyped __cpp__('
+			struct Call
+			{
+				static void run(void *data)
+				{
+					hx::NativeAttach attach;
+					(*static_cast< ::Dynamic *>(data))();
+				}
+			};
+			::Dynamic call = {0};
+			hx::EnterGCFreeZone();
+			runWithBigStack(Call::run, &call);
+			hx::ExitGCFreeZone()', job);
+
+		if (error != null)
+			throw error;
+
+		return cast result;
 	}
 
 	/**
@@ -39,7 +79,7 @@ class ScriptChecker
 	 */
 	static function checkHScript(code:String):{?error:{start:Int, end:Int, message:String}, names:Array<ScriptName>}
 	{
-		final parser:Parser = new Parser();
+		final parser:SafeParser = new SafeParser();
 		parser.allowTypes = true;
 		parser.allowMetadata = true;
 		parser.allowRegex = true;
