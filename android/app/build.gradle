@@ -4,8 +4,6 @@ plugins {
 	id 'com.android.application'
 }
 
-// -Pstubs=cppia.zip has what the engine's mods are compiled with
-def stubs = project.findProperty('stubs')
 // -Pkeystore=folder has key.keystore and keystore.json, like the one of the engine. Both apps need the same key to share their files.
 def keystore = project.findProperty('keystore')
 def libraries = layout.buildDirectory.dir('jniLibs')
@@ -69,10 +67,7 @@ tasks.register('copyLibraries', Sync) {
 }
 
 tasks.register('copyStubs', Sync) {
-	if (stubs != null)
-		from(rootProject.file(stubs)) {
-			rename { 'cppia.zip' }
-		}
+	from "$rootDir/../cppia.zip"
 	into extraAssets
 }
 

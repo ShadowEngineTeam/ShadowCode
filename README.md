@@ -107,7 +107,7 @@ cd android
 
 The folder of the keystore has a `key.keystore` and a `keystore.json`, like the one of Shadow Engine. Both apps need the same key, they share their user id to access the same files.
 
-Shadow Engine opens it with `shadowcode://open?project=/path/to/project&mod=/path/to/mod&game=package.of.the.game`. The `cppia.zip` is taken from the assets of that game. `-Pstubs=/path/to/cppia.zip` adds one to the app, to test it without the game.
+Shadow Engine opens it with `shadowcode://open?project=/path/to/project&mod=/path/to/mod&game=package.of.the.game`. The `cppia.zip` is taken from the assets of that game. To use the apps without the game, put a `cppia.zip` in this folder before building them. `classes.sh` makes one, it's run in the folder of Shadow Engine.
 
 ## iOS
 The app is in `ios`, there's no Xcode project. It needs macOS with Xcode, `brew install ldid`, and `libhaxe.iphoneos-arm64.a` in `native/libhaxe/lib/iPhone`.

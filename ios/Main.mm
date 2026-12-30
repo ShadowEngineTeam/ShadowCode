@@ -17,7 +17,7 @@ static const NSTimeInterval CHECK_INTERVAL = 0.05;
 /**
  * The page asks for these with `prompt`, the only thing it can wait for an answer from.
  */
-static NSString *const PAGE_INTERFACE = @"window.shadowCodeApp = Object.fromEntries(['setKeyboard', 'getClipboard', 'setClipboard', 'setBarColor', 'openProject', 'choose']"
+static NSString *const PAGE_INTERFACE = @"window.shadowCodeApp = Object.fromEntries(['setKeyboard', 'getClipboard', 'setClipboard', 'setBarColor', 'openProject', 'openMod', 'choose']"
 	".map((name) => [name, (...args) => prompt('shadowCodeApp', JSON.stringify([name, ...args]))]));";
 
 static void *runHaxe(void *)
@@ -82,8 +82,8 @@ static void hideKeyboardBar(WKWebView *webView)
 
 @implementation EditorController
 {
+	UIStackView *_stack;
 	UILabel *_text;
-	UIButton *_button;
 	WKWebView *_webView;
 	NSLayoutConstraint *_bottom;
 	NSURL *_gameFolder;
@@ -103,22 +103,27 @@ static void hideKeyboardBar(WKWebView *webView)
 	_text.textAlignment = NSTextAlignmentCenter;
 	_text.textColor = UIColor.lightGrayColor;
 
-	_button = [UIButton buttonWithType:UIButtonTypeSystem];
-	_button.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
-	[_button setTitle:@"Choose Folder" forState:UIControlStateNormal];
-	[_button addTarget:self action:@selector(chooseGame) forControlEvents:UIControlEventTouchUpInside];
-	_button.hidden = YES;
-
-	UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[_text, _button]];
-	stack.axis = UILayoutConstraintAxisVertical;
-	stack.spacing = 24;
-	stack.translatesAutoresizingMaskIntoConstraints = NO;
-	[self.view addSubview:stack];
+	_stack = [[UIStackView alloc] initWithArrangedSubviews:@[_text]];
+	_stack.axis = UILayoutConstraintAxisVertical;
+	_stack.spacing = 20;
+	_stack.translatesAutoresizingMaskIntoConstraints = NO;
+	UIScrollView *scroll = [UIScrollView new];
+	scroll.translatesAutoresizingMaskIntoConstraints = NO;
+	[scroll addSubview:_stack];
+	[self.view addSubview:scroll];
 	UILayoutGuide *area = self.view.safeAreaLayoutGuide;
+	NSLayoutConstraint *center = [_stack.centerYAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.centerYAnchor];
+	center.priority = UILayoutPriorityDefaultLow;
 	[NSLayoutConstraint activateConstraints:@[
-		[stack.centerYAnchor constraintEqualToAnchor:area.centerYAnchor],
-		[stack.leadingAnchor constraintEqualToAnchor:area.leadingAnchor constant:24],
-		[stack.trailingAnchor constraintEqualToAnchor:area.trailingAnchor constant:-24]
+		[scroll.topAnchor constraintEqualToAnchor:area.topAnchor],
+		[scroll.bottomAnchor constraintEqualToAnchor:area.bottomAnchor],
+		[scroll.leadingAnchor constraintEqualToAnchor:area.leadingAnchor],
+		[scroll.trailingAnchor constraintEqualToAnchor:area.trailingAnchor],
+		[_stack.topAnchor constraintGreaterThanOrEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:24],
+		[_stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-24],
+		[_stack.leadingAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.leadingAnchor constant:24],
+		[_stack.trailingAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.trailingAnchor constant:-24],
+		center
 	]];
 
 	[NSNotificationCenter.defaultCenter addObserver:self selector:@selector(keyboardChanged:) name:UIKeyboardWillChangeFrameNotification object:nil];
@@ -143,6 +148,7 @@ static void hideKeyboardBar(WKWebView *webView)
 			[last setObject:[item.value substringFromIndex:NSMaxRange(documents)] forKey:item.name];
 	}
 	[last removeObjectForKey:@"folder"];
+	[last setBool:YES forKey:@"usesGame"];
 	[self openLast];
 }
 
@@ -152,15 +158,16 @@ static void hideKeyboardBar(WKWebView *webView)
 	NSString *project = [last stringForKey:@"project"];
 	if (project == nil && [last dataForKey:@"folder"] == nil)
 	{
-		[self showText:@"Open the code of a mod in Shadow Engine: in the editors menu, select the mod and then Code Editor." withButton:NO];
+		[self showStart];
 		return;
 	}
 
 	if (_gameFolder == nil)
 		_gameFolder = [self openBookmark:@"game"];
-	if (_gameFolder == nil)
+	if (_gameFolder == nil && [last boolForKey:@"usesGame"])
 	{
-		[self showText:@"Shadow Code needs to use the files of Shadow Engine.\n\nChoose the Shadow Engine folder, it's in \"On My iPhone\" or \"On My iPad\". This is only needed once." withButton:YES];
+		[self showText:@"Shadow Code needs to use the files of Shadow Engine.\n\nChoose the Shadow Engine folder, it's in \"On My iPhone\" or \"On My iPad\". This is only needed once."];
+		[self showButton:@"Choose Folder" action:^{ [self chooseGame]; }];
 		return;
 	}
 
@@ -178,8 +185,8 @@ static void hideKeyboardBar(WKWebView *webView)
 	}
 	else
 	{
-		folder = [_gameFolder.path stringByAppendingPathComponent:project];
-		mod = [_gameFolder.path stringByAppendingPathComponent:[last stringForKey:@"mod"] ?: @""];
+		folder = [self.root stringByAppendingPathComponent:project];
+		mod = [self.root stringByAppendingPathComponent:[last stringForKey:@"mod"] ?: @""];
 	}
 
 	if (_runningProject == nil)
@@ -201,10 +208,83 @@ static void hideKeyboardBar(WKWebView *webView)
 	[self presentViewController:alert animated:YES completion:nil];
 }
 
-- (void)showText:(NSString *)text withButton:(BOOL)hasButton
+- (void)showText:(NSString *)text
 {
 	_text.text = text;
-	_button.hidden = !hasButton;
+	for (UIView *view in _stack.arrangedSubviews)
+		if (view != _text)
+			[view removeFromSuperview];
+}
+
+- (void)showButton:(NSString *)name action:(void (^)(void))action
+{
+	UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+	button.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+	[button setTitle:name forState:UIControlStateNormal];
+	[button addAction:[UIAction actionWithHandler:^(UIAction *) { action(); }] forControlEvents:UIControlEventTouchUpInside];
+	[_stack addArrangedSubview:button];
+}
+
+/**
+ * Has the folders of mods and their code. It's the one of the game once that opened something, and our own without the game.
+ */
+- (NSString *)root
+{
+	return _gameFolder != nil ? _gameFolder.path : NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+}
+
+/**
+ * For when it's opened without the game.
+ */
+- (void)showStart
+{
+	[self showText:@"Shadow Code\n\nTo edit a mod of Shadow Engine, select it in the editors menu there and open Code Editor. Or start here:"];
+	[self showButton:@"New Mod" action:^{ [self askForName]; }];
+	[self showButton:@"Open Folder" action:^{ [self choose:YES]; }];
+
+	NSString *projects = [self.root stringByAppendingPathComponent:@"projects"];
+	for (NSString *name in [[NSFileManager.defaultManager contentsOfDirectoryAtPath:projects error:nil] sortedArrayUsingSelector:@selector(localizedStandardCompare:)])
+	{
+		BOOL isFolder = NO;
+		if (![name hasPrefix:@"."] && [NSFileManager.defaultManager fileExistsAtPath:[projects stringByAppendingPathComponent:name] isDirectory:&isFolder] && isFolder)
+			[self showButton:name action:^{ [self openMod:name]; }];
+	}
+}
+
+- (void)askForName
+{
+	UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Name of the mod" message:nil preferredStyle:UIAlertControllerStyleAlert];
+	[alert addTextFieldWithConfigurationHandler:nil];
+	[alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+	__weak UIAlertController *weakAlert = alert;
+	[alert addAction:[UIAlertAction actionWithTitle:@"Create" style:UIAlertActionStyleDefault handler:^(UIAlertAction *) {
+		NSString *name = [weakAlert.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+		if (![self openMod:name])
+		{
+			[self showStart];
+			self->_text.text = @"Mods can only have letters, numbers, spaces, - and _ in their name.";
+		}
+	}]];
+	[self presentViewController:alert animated:YES completion:nil];
+}
+
+/**
+ * A new one gets an example.
+ *
+ * @return Whether the name can be used.
+ */
+- (BOOL)openMod:(NSString *)name
+{
+	if ([name rangeOfString:@"^[\\p{L}\\p{N}_-][\\p{L}\\p{N} ._-]*$" options:NSRegularExpressionSearch].location == NSNotFound)
+		return NO;
+
+	NSUserDefaults *last = NSUserDefaults.standardUserDefaults;
+	[last removeObjectForKey:@"folder"];
+	[last setObject:[@"projects" stringByAppendingPathComponent:name] forKey:@"project"];
+	[last setObject:[@"mods" stringByAppendingPathComponent:name] forKey:@"mod"];
+	[self openLast];
+
+	return YES;
 }
 
 - (NSURL *)openBookmark:(NSString *)name
@@ -233,7 +313,7 @@ static void hideKeyboardBar(WKWebView *webView)
 
 - (void)startProject:(NSString *)project mod:(NSString *)mod
 {
-	[self showText:@"Starting Shadow Code" withButton:NO];
+	[self showText:@"Starting Shadow Code"];
 
 	NSFileManager *files = NSFileManager.defaultManager;
 	NSString *home = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
@@ -243,14 +323,11 @@ static void hideKeyboardBar(WKWebView *webView)
 	[files createDirectoryAtPath:project withIntermediateDirectories:YES attributes:nil error:nil];
 	[files removeItemAtPath:status error:nil];
 
-	// What mods are compiled with, the game puts it there. The one from the last time still works when it's gone.
-	NSData *current = [NSData dataWithContentsOfURL:[_gameFolder URLByAppendingPathComponent:@"shadowcode/cppia.zip"]];
+	// What mods are compiled with, the game puts it there. The one from the last time still works when it's gone, and ours is for when there was none.
+	NSData *current = _gameFolder == nil ? nil : [NSData dataWithContentsOfURL:[_gameFolder URLByAppendingPathComponent:@"shadowcode/cppia.zip"]];
+	if (current == nil && (_gameFolder == nil || ![files fileExistsAtPath:stubs]))
+		current = [NSData dataWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"cppia" ofType:@"zip"]];
 	[current writeToFile:stubs atomically:YES];
-	if (![files fileExistsAtPath:stubs])
-	{
-		[self showText:@"Open the code of a mod in Shadow Engine first: in the editors menu, select the mod and then Code Editor." withButton:NO];
-		return;
-	}
 
 	setenv("SHADOW_CODE_HOME", home.fileSystemRepresentation, 1);
 	setenv("SHADOW_CODE_STATUS", status.fileSystemRepresentation, 1);
@@ -289,7 +366,7 @@ static void hideKeyboardBar(WKWebView *webView)
 	if ([[status substringToIndex:line.location] isEqualToString:@"url"])
 		[self showPage:[NSURL URLWithString:content]];
 	else
-		[self showText:content withButton:NO];
+		[self showText:content];
 }
 
 - (void)showPage:(NSURL *)address
@@ -369,6 +446,12 @@ static void hideKeyboardBar(WKWebView *webView)
 			[self openProject:call[1]];
 		});
 	}
+	else if ([name isEqualToString:@"openMod"])
+	{
+		dispatch_async(dispatch_get_main_queue(), ^{
+			[self openMod:call[1]];
+		});
+	}
 	else if ([name isEqualToString:@"choose"])
 	{
 		dispatch_async(dispatch_get_main_queue(), ^{
@@ -395,16 +478,13 @@ static void hideKeyboardBar(WKWebView *webView)
  */
 - (void)openProject:(NSString *)folder
 {
-	NSUserDefaults *last = NSUserDefaults.standardUserDefaults;
-	NSString *game = [_gameFolder.path stringByAppendingString:@"/"];
-	if ([folder hasPrefix:game])
+	NSString *projects = [self.root stringByAppendingString:@"/projects/"];
+	if ([folder hasPrefix:projects])
 	{
-		NSString *project = [folder substringFromIndex:game.length];
-		[last removeObjectForKey:@"folder"];
-		[last setObject:project forKey:@"project"];
-		[last setObject:[project stringByReplacingOccurrencesOfString:@"projects/" withString:@"mods/" options:NSAnchoredSearch range:NSMakeRange(0, project.length)] forKey:@"mod"];
+		[self openMod:[folder substringFromIndex:projects.length]];
+		return;
 	}
-	else if (_chosen != nil && [_chosen.path isEqualToString:folder])
+	if (_chosen != nil && [_chosen.path isEqualToString:folder])
 	{
 		[self saveBookmark:@"folder" folder:_chosen];
 	}
@@ -441,7 +521,8 @@ static void hideKeyboardBar(WKWebView *webView)
 		{
 			if (isAllowed)
 				[chosen stopAccessingSecurityScopedResource];
-			[self showText:[NSString stringWithFormat:@"\"%@\" is not the folder of Shadow Engine.\n\nChoose the Shadow Engine folder in \"On My iPhone\" or \"On My iPad\". If it isn't there, open Code Editor in Shadow Engine first.", chosen.lastPathComponent] withButton:YES];
+			[self showText:[NSString stringWithFormat:@"\"%@\" is not the folder of Shadow Engine.\n\nChoose the Shadow Engine folder in \"On My iPhone\" or \"On My iPad\". If it isn't there, open Code Editor in Shadow Engine first.", chosen.lastPathComponent]];
+			[self showButton:@"Choose Folder" action:^{ [self chooseGame]; }];
 			return;
 		}
 
@@ -452,12 +533,15 @@ static void hideKeyboardBar(WKWebView *webView)
 	}
 
 	_chosen = chosen;
-	[self sendChosen:chosen.path];
+	if (_webView == nil)
+		[self openProject:chosen.path];
+	else
+		[self sendChosen:chosen.path];
 }
 
 - (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)picker
 {
-	if (!_isChoosingGame)
+	if (!_isChoosingGame && _webView != nil)
 		[self sendChosen:nil];
 }
 

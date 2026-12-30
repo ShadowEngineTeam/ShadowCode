@@ -16,6 +16,8 @@ permissions:
 
 env:
   HAXE_VERSION: 4.3.7
+  # main once CPPIA is there
+  ENGINE_BRANCH: feature/cppia
   # The same as Shadow Engine
   NDK_TAG: "r30"
   NDK_VERSION: ""
@@ -101,9 +103,52 @@ jobs:
           path: ShadowCode-${{ matrix.name }}.zip
           if-no-files-found: error
 
+  # What mods are compiled with, for using the phone apps without the game. Only Haxe's part of it is built, with its folders but without most assets.
+  classes:
+    name: Classes of Shadow Engine
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@main
+        with:
+          sparse-checkout: classes.sh
+          sparse-checkout-cone-mode: false
+          path: shadowcode
+
+      - name: Checkout Shadow Engine
+        uses: actions/checkout@main
+        with:
+          repository: ShadowEngineTeam/FNF-Shadow-Engine
+          ref: ${{ env.ENGINE_BRANCH }}
+          path: engine
+
+      - name: Setup Haxe
+        uses: ShadowEngineTeam/setup-haxe@main
+        with:
+          haxe-version: ${{ env.HAXE_VERSION }}
+
+      - name: Install Libraries
+        working-directory: engine
+        run: |
+          haxelib git hmm https://github.com/ShadowEngineTeam/hmm --skip-dependencies --quiet
+          haxelib run hmm install --quiet
+
+      - name: Compile
+        working-directory: engine
+        run: ../shadowcode/classes.sh
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@main
+        with:
+          name: classes
+          path: engine/cppia.zip
+          retention-days: 1
+          if-no-files-found: error
+
   android:
     name: Android
     runs-on: ubuntu-24.04
+    needs: classes
     env:
       ANDROID_HOST: linux-x86_64
     steps:
@@ -156,6 +201,11 @@ jobs:
           haxe build-android-arm64.hxml
           haxe build-android-armv7.hxml
 
+      - name: Get the Classes of Shadow Engine
+        uses: actions/download-artifact@main
+        with:
+          name: classes
+
       - name: Make APK
         run: |
           (cd android && ./gradlew assembleRelease --no-daemon -Pkeystore="$RUNNER_TEMP/keystore" -PappVersion="$VERSION" -PbuildNumber="$GITHUB_RUN_NUMBER")
@@ -170,6 +220,7 @@ jobs:
 
   ios:
     name: iOS
+    needs: classes
     runs-on: macos-15
     steps:
       - name: Checkout
@@ -189,6 +240,11 @@ jobs:
 
       - name: Compile
         run: haxe build-ios-arm64.hxml
+
+      - name: Get the Classes of Shadow Engine
+        uses: actions/download-artifact@main
+        with:
+          name: classes
 
       - name: Make IPA
         run: |
@@ -213,6 +269,7 @@ jobs:
       - name: Download Builds
         uses: actions/download-artifact@main
         with:
+          pattern: ShadowCode-*
           merge-multiple: true
 
       - name: Publish Release
