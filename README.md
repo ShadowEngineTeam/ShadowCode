@@ -109,6 +109,18 @@ The folder of the keystore has a `key.keystore` and a `keystore.json`, like the 
 
 Shadow Engine opens it with `shadowcode://open?project=/path/to/project&mod=/path/to/mod&game=package.of.the.game`. The `cppia.zip` is taken from the assets of that game. `-Pstubs=/path/to/cppia.zip` adds one to the app, to test it without the game.
 
+## iOS
+The app is in `ios`, there's no Xcode project. It needs macOS with Xcode, `brew install ldid`, and `libhaxe.iphoneos-arm64.a` in `native/libhaxe/lib/iPhone`.
+
+```bash
+haxe build-ios-arm64.hxml
+ios/build.sh
+```
+
+The output is `export/ShadowCode.ipa`, which isn't signed.
+
+Apps can't use the files of each other there. The first time, it asks for the folder of Shadow Engine, which the game shares in the Files app. The game copies `cppia.zip` to `shadowcode` in that folder and opens the same address as on Android.
+
 ## Linux
 GTK 3 and WebKitGTK 4.1 are required, on Ubuntu 24.04:
 ```bash

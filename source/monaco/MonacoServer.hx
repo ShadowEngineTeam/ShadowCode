@@ -29,14 +29,18 @@ class MonacoServer
 	public static var server:Null<Socket>;
 	public static var running(default, null):AtomicBool = new AtomicBool(false);
 
+	static function listen(port:Int):Void
+	{
+		final socket:Socket = new Socket();
+		server = socket;
+		socket.bind(new Host(DEFAULT_IP), port);
+		socket.listen(64);
+		serverPort = socket.host().port;
+	}
+
 	public static function startServer(root:String, ?port:Int):Void
 	{
-		server = new Socket();
-		// server.setBlocking(false);
-		final bindPort:Int = port == null ? 0 : port;
-		server.bind(new Host(DEFAULT_IP), bindPort);
-		server.listen(64);
-		serverPort = server.host().port;
+		listen(port ?? 0);
 
 		running.store(true);
 		Thread.create(() ->
@@ -58,6 +62,18 @@ class MonacoServer
 
 					trace('Failed to accept a client: ${e.details()}');
 					Sys.sleep(0.05);
+					#if ios
+					// iOS closes it while the app is in the background, the page connects again by itself
+					server.close();
+					try
+					{
+						listen(serverPort);
+					}
+					catch (e:Exception)
+					{
+						trace('Could not start the server again: ${e.message}');
+					}
+					#end
 				}
 			}
 		});

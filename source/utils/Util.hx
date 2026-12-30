@@ -98,7 +98,7 @@ class Util
 	 */
 	public static function getUserDataFolder():String
 	{
-		final home:Null<String> = Sys.getEnv(#if windows 'APPDATA' #else 'HOME' #end);
+		final home:Null<String> = Sys.getEnv(#if windows 'APPDATA' #elseif ios 'SHADOW_CODE_HOME' #else 'HOME' #end);
 
 		if (home == null)
 			throw 'Could not find the user folder';
@@ -122,7 +122,7 @@ class Util
 	 */
 	public static function getCacheFolder():String
 	{
-		final home:Null<String> = Sys.getEnv(#if windows 'LOCALAPPDATA' #else 'HOME' #end);
+		final home:Null<String> = Sys.getEnv(#if windows 'LOCALAPPDATA' #elseif ios 'SHADOW_CODE_HOME' #else 'HOME' #end);
 		if (home == null)
 			throw 'Could not find the cache folder';
 

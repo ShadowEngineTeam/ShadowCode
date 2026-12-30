@@ -168,10 +168,44 @@ jobs:
           path: ShadowCode-Android.apk
           if-no-files-found: error
 
+  ios:
+    name: iOS
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@main
+        with:
+          submodules: true
+
+      - name: Setup Haxe
+        uses: ShadowEngineTeam/setup-haxe@main
+        with:
+          haxe-version: ${{ env.HAXE_VERSION }}
+
+      - name: Install Libraries
+        run: |
+          brew install ldid
+          haxelib git hxcpp https://github.com/ShadowEngineTeam/libhxcpp --quiet
+
+      - name: Compile
+        run: haxe build-ios-arm64.hxml
+
+      - name: Make IPA
+        run: |
+          ios/build.sh "$VERSION" "$GITHUB_RUN_NUMBER"
+          mv export/ShadowCode.ipa ShadowCode-iOS.ipa
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@main
+        with:
+          name: ShadowCode-iOS
+          path: ShadowCode-iOS.ipa
+          if-no-files-found: error
+
   release:
     name: Release
     if: ${{ inputs.release }}
-    needs: [desktop, android]
+    needs: [desktop, android, ios]
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

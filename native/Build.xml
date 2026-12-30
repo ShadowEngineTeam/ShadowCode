@@ -66,7 +66,8 @@
 
 		<section if="LIBHAXE">
 			<files id="libhaxe" />
-			<lib name="${LIBHAXE}" />
+			<!-- ios/build.sh links it with the rest of the app -->
+			<lib name="${LIBHAXE}" unless="ios" />
 
 			<section if="windows">
 				<lib name="ws2_32.lib" unless="mingw" />
@@ -88,9 +89,6 @@
 			<section if="macos">
 				<vflag name="-framework" value="Security" />
 			</section>
-			<section if="ios">
-				<vflag name="-framework" value="Security" />
-			</section>
 			<section if="android">
 				<lib name="-lm" />
 				<lib name="-ldl" />
@@ -108,11 +106,6 @@
 			<lib name="ole32.lib" />
 			<lib name="shell32.lib" />
 			<lib name="user32.lib" />
-		</section>
-
-		<section if="ios">
-			<vflag name="-framework" value="CoreFoundation" />
-			<vflag name="-framework" value="CoreServices" />
 		</section>
 
 		<section if="macos">

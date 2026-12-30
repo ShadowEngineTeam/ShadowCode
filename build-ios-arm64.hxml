@@ -1,0 +1,6 @@
+mobile.hxml
+--cpp export/ios-arm64
+-D ios
+-D iphone
+-D iphoneos
+-D HXCPP_ARM64
