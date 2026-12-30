@@ -5,6 +5,7 @@ import cpp.ConstCharStar;
 import haxe.Exception;
 import hscript.Expr;
 import hscript.Parser;
+import scripts.ScriptNames;
 
 /**
  * Finds mistakes in scripts with the parsers that Shadow Engine has, without running them.
@@ -34,9 +35,9 @@ class ScriptChecker
 	}
 
 	/**
-	 * It stops at the first mistake.
+	 * It stops at the first mistake, and only has names when there is none.
 	 */
-	static function checkHScript(code:String):Null<{start:Int, end:Int, message:String}>
+	static function checkHScript(code:String):{?error:{start:Int, end:Int, message:String}, names:Array<ScriptName>}
 	{
 		final parser:Parser = new Parser();
 		parser.allowTypes = true;
@@ -44,17 +45,15 @@ class ScriptChecker
 		parser.allowRegex = true;
 		try
 		{
-			parser.parseString(code);
-
-			return null;
+			return {names: ScriptNames.find(parser.parseString(code))};
 		}
 		catch (error:Error)
 		{
-			return {start: error.pmin, end: error.pmax + 1, message: getMessage(error.e)};
+			return {error: {start: error.pmin, end: error.pmax + 1, message: getMessage(error.e)}, names: []};
 		}
 		catch (error:Exception)
 		{
-			return {start: code.length, end: code.length, message: error.message};
+			return {error: {start: code.length, end: code.length, message: error.message}, names: []};
 		}
 	}
 

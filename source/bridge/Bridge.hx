@@ -30,7 +30,7 @@ class Bridge
 	 */
 	public static inline final REQUEST_PATH:String = '/bridge/request';
 
-	public static inline final PROTOCOL_VERSION:Int = 8;
+	public static inline final PROTOCOL_VERSION:Int = 9;
 
 	static inline final WORKERS:Int = 4;
 

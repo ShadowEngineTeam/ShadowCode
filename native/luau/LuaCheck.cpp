@@ -10,36 +10,66 @@
 #include "Luau/Ast.h"
 #include "Luau/Parser.h"
 
+/**
+ * What's written or called isn't visited again as read.
+ */
 struct GlobalFinder : Luau::AstVisitor
 {
+	std::unordered_set<std::string> functions;
 	std::unordered_set<std::string> assigned;
+	std::unordered_set<std::string> used;
+	std::vector<Luau::AstExprGlobal *> written;
 	std::vector<Luau::AstExprGlobal *> called;
-
-	void assign(Luau::AstExpr *target)
-	{
-		if (auto *global = target->as<Luau::AstExprGlobal>())
-			assigned.insert(global->name.value);
-	}
+	std::vector<Luau::AstExprGlobal *> read;
 
 	bool visit(Luau::AstStatAssign *node) override
 	{
 		for (Luau::AstExpr *target : node->vars)
-			assign(target);
+		{
+			if (auto *global = target->as<Luau::AstExprGlobal>())
+			{
+				assigned.insert(global->name.value);
+				written.push_back(global);
+			}
+			else
+				target->visit(this);
+		}
+		for (Luau::AstExpr *value : node->values)
+			value->visit(this);
 
-		return true;
+		return false;
 	}
 
 	bool visit(Luau::AstStatFunction *node) override
 	{
-		assign(node->name);
+		auto *global = node->name->as<Luau::AstExprGlobal>();
+		if (global == nullptr)
+			return true;
 
-		return true;
+		functions.insert(global->name.value);
+		node->func->visit(this);
+
+		return false;
 	}
 
 	bool visit(Luau::AstExprCall *node) override
 	{
-		if (auto *global = node->func->as<Luau::AstExprGlobal>())
-			called.push_back(global);
+		auto *global = node->func->as<Luau::AstExprGlobal>();
+		if (global == nullptr)
+			return true;
+
+		used.insert(global->name.value);
+		called.push_back(global);
+		for (Luau::AstExpr *argument : node->args)
+			argument->visit(this);
+
+		return false;
+	}
+
+	bool visit(Luau::AstExprGlobal *node) override
+	{
+		used.insert(node->name.value);
+		read.push_back(node);
 
 		return true;
 	}
@@ -72,9 +102,18 @@ char *checkLua(const char *code, size_t length)
 	{
 		GlobalFinder finder;
 		parsed.root->visit(&finder);
-		for (Luau::AstExprGlobal *global : finder.called)
-			if (finder.assigned.count(global->name.value) == 0)
-				add(result, 'C', global->location, global->name.value);
+		auto addMissing = [&](char kind, const std::vector<Luau::AstExprGlobal *> &globals) {
+			for (Luau::AstExprGlobal *global : globals)
+			{
+				std::string name = global->name.value;
+				bool isKnown = finder.functions.count(name) > 0 || (kind == 'W' ? finder.used : finder.assigned).count(name) > 0;
+				if (!isKnown)
+					add(result, kind, global->location, name);
+			}
+		};
+		addMissing('C', finder.called);
+		addMissing('R', finder.read);
+		addMissing('W', finder.written);
 	}
 
 	char *copy = static_cast<char *>(malloc(result.size() + 1));

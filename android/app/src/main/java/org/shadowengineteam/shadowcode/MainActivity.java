@@ -22,6 +22,7 @@ import android.provider.Settings;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.text.InputType;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -41,6 +42,7 @@ import android.widget.Toast;
 
 import org.haxe.HXCPP;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -51,6 +53,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Starts Shadow Code, which is a local server here, and shows its page.
@@ -74,11 +78,14 @@ public class MainActivity extends Activity
 	private WebView webView;
 	private ValueCallback<Uri[]> chosenFiles;
 	private boolean waitsForStorage = false;
+	private Documents documents;
+	private final ExecutorService documentThread = Executors.newSingleThreadExecutor();
 
 	@Override
 	protected void onCreate(Bundle state)
 	{
 		super.onCreate(state);
+		documents = new Documents(this);
 
 		text = new TextView(this);
 		text.setGravity(Gravity.CENTER);
@@ -145,7 +152,7 @@ public class MainActivity extends Activity
 			askForStorage();
 			return;
 		}
-		if (project != null && !new File(project).canWrite())
+		if (project != null && !(Documents.isPath(project) ? documents.canUse(project) : new File(project).canWrite()))
 			save(null, null);
 
 		if (webView == null)
@@ -185,18 +192,23 @@ public class MainActivity extends Activity
 	 */
 	private void askForStorage()
 	{
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager())
+		{
+			showProblem("Shadow Code can't use the files of Shadow Engine.\n\nBoth apps have to come from the same release.");
+			return;
+		}
+
 		showProblem("Shadow Code can't use the files of Shadow Engine.\n\nAllow it to manage all files, then come back.");
 		waitsForStorage = true;
+		openStorageSettings();
+	}
+
+	private void openStorageSettings()
+	{
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
 		{
 			if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
 				requestPermissions(new String[] {Manifest.permission.WRITE_EXTERNAL_STORAGE}, 0);
-			return;
-		}
-
-		if (Environment.isExternalStorageManager())
-		{
-			showProblem("Shadow Code can't use the files of Shadow Engine.\n\nBoth apps have to come from the same release.");
 			return;
 		}
 
@@ -241,13 +253,14 @@ public class MainActivity extends Activity
 		{
 			status.delete();
 			SharedPreferences last = getSharedPreferences("last", MODE_PRIVATE);
+			String project = last.getString("project", "");
 			try
 			{
 				copyStubs();
 				Os.setenv("HOME", getFilesDir().getPath(), true);
 				Os.setenv("TMPDIR", getCacheDir().getPath(), true);
 				Os.setenv("SHADOW_CODE_STATUS", status.getPath(), true);
-				Os.setenv("SHADOW_CODE_PROJECT", last.getString("project", ""), true);
+				Os.setenv("SHADOW_CODE_PROJECT", Documents.isPath(project) ? "" : project, true);
 				Os.setenv("SHADOW_CODE_MOD", last.getString("mod", ""), true);
 				Os.setenv("SHADOW_CODE_STUBS", new File(getFilesDir(), "cppia.zip").getPath(), true);
 			}
@@ -412,7 +425,7 @@ public class MainActivity extends Activity
 	{
 		if (request == CHOOSE_FILE || request == CHOOSE_FOLDER)
 		{
-			sendChosen(result == RESULT_OK && data != null ? data.getData() : null, request == CHOOSE_FOLDER);
+			sendChosen(result == RESULT_OK ? data : null, request == CHOOSE_FOLDER);
 			return;
 		}
 
@@ -445,26 +458,58 @@ public class MainActivity extends Activity
 		getWindow().getDecorView().setSystemUiVisibility(Color.luminance(color) > 0.5 ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
 	}
 
-	private void sendChosen(Uri document, boolean isFolder)
+	private void sendChosen(Intent chosen, boolean isFolder)
 	{
-		File file = document == null ? null : getFile(document, isFolder);
-		if (document != null && file == null)
-			Toast.makeText(this, "Only files on this device can be opened", Toast.LENGTH_LONG).show();
-		if (file != null && !file.canRead())
+		String path = null;
+		if (chosen != null && chosen.getData() != null)
 		{
-			askForStorage();
-			Toast.makeText(this, "Allow Shadow Code to manage all files, then open it again", Toast.LENGTH_LONG).show();
-			file = null;
+			Uri document = chosen.getData();
+			File file = getFile(document, isFolder);
+			if (file != null && file.canRead())
+			{
+				path = file.getPath();
+			}
+			else if (file != null && isShared(document) && !canUseStorage())
+			{
+				Toast.makeText(this, "Allow Shadow Code to manage all files, then open it again", Toast.LENGTH_LONG).show();
+				openStorageSettings();
+			}
+			else
+			{
+				try
+				{
+					path = documents.add(document, isFolder, chosen.getFlags());
+				}
+				catch (IOException | RuntimeException exception)
+				{
+					Toast.makeText(this, "It could not be opened: " + exception.getMessage(), Toast.LENGTH_LONG).show();
+				}
+			}
 		}
 
 		if (webView != null)
-			webView.evaluateJavascript("window.shadowCodeChosen(" + (file == null ? "null" : JSONObject.quote(file.getPath())) + ")", null);
+			webView.evaluateJavascript("window.shadowCodeChosen(" + (path == null ? "null" : JSONObject.quote(path)) + ")", null);
+	}
+
+	/**
+	 * Every app can use these with the permission for it.
+	 */
+	private static boolean isShared(Uri document)
+	{
+		String owner = document.getAuthority();
+
+		return "com.android.externalstorage.documents".equals(owner) || "com.android.providers.downloads.documents".equals(owner);
+	}
+
+	private boolean canUseStorage()
+	{
+		return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? Environment.isExternalStorageManager() : checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
 	}
 
 	/**
 	 * Haxe needs real files, not the documents that the dialog of Android gives.
 	 *
-	 * @return Null when it isn't one, like in a cloud.
+	 * @return Null when it isn't one, like in a cloud. Other apps don't have to allow it.
 	 */
 	private static File getFile(Uri document, boolean isFolder)
 	{
@@ -559,6 +604,26 @@ public class MainActivity extends Activity
 		public void remember(String folder, String mod)
 		{
 			save(folder, mod);
+		}
+
+		/**
+		 * Answers with shadowCodeFile, it can take a while.
+		 */
+		@JavascriptInterface
+		public void requestFile(int id, String method, String params, String body)
+		{
+			documentThread.execute(() ->
+			{
+				try
+				{
+					String result = documents.run(method, new JSONObject(params), body == null ? null : Base64.decode(body, Base64.DEFAULT)).toString();
+					handler.post(() -> webView.evaluateJavascript("window.shadowCodeFile(" + id + ", " + result + ")", null));
+				}
+				catch (JSONException exception)
+				{
+					throw new IllegalStateException(exception);
+				}
+			});
 		}
 
 		@JavascriptInterface

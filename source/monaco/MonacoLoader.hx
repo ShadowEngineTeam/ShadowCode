@@ -116,6 +116,8 @@ class MonacoLoader
 	 */
 	private static function open(folder:String, mod:Null<String>):Dynamic
 	{
+		if (folder == '')
+			folder = Project.getEmptyFolder();
 		FileSystem.createDirectory(folder);
 		if (!Util.isDirectory(folder))
 			throw new BridgeError('NoPermissions', 'The folder can not be used: $folder');
