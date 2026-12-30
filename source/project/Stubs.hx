@@ -30,6 +30,11 @@ class Stubs
 	 */
 	public final template:String;
 
+	/**
+	 * The functions that Lua and HScript can use. Older engines don't come with it.
+	 */
+	public final scripts:String;
+
 	final zip:String;
 	final folder:String;
 
@@ -40,6 +45,7 @@ class Stubs
 		folder = Path.join([Util.getCacheFolder(), 'stubs', StringTools.hex(Crc32.make(Bytes.ofString(zip)), 8).toLowerCase()]);
 		hxml = Path.join([folder, 'stubs.hxml']);
 		template = Path.join([folder, 'template']);
+		scripts = Path.join([folder, 'scripts.json']);
 	}
 
 	/**

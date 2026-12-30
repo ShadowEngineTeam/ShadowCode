@@ -34,7 +34,7 @@ class Project
 	 */
 	final modFolder:Null<String>;
 
-	final stubs:Null<Stubs>;
+	public final stubs:Null<Stubs>;
 	final building:Mutex = new Mutex();
 
 	/**

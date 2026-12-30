@@ -144,6 +144,7 @@ class MonacoLoader
 			haxeArguments: project.getHaxeArguments(),
 			name: project.name,
 			haxe: Compiler.getDefine('haxe'),
+			scripts: project.stubs?.scripts,
 			hasFolder: project.folder != Project.getEmptyFolder()
 		});
 		FileHandlers.register([project.folder, userData]);
