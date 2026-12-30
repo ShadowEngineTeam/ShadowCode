@@ -30,18 +30,19 @@
 			</intent-filter>
 		</activity>
 
-		<!-- shadowcode://open?project=folder&mod=folder, only Shadow Engine can use it -->
-		<activity-alias
-			android:name=".OpenProject"
+		<!-- shadowcode://open?project=folder&mod=folder&game=package, only Shadow Engine can use it -->
+		<activity
+			android:name=".OpenActivity"
+			android:excludeFromRecents="true"
 			android:exported="true"
 			android:permission="org.shadowengineteam.permission.OPEN_SHADOW_CODE"
-			android:targetActivity=".MainActivity">
+			android:theme="@android:style/Theme.NoDisplay">
 			<intent-filter>
 				<action android:name="android.intent.action.VIEW" />
 				<category android:name="android.intent.category.DEFAULT" />
 				<data android:scheme="shadowcode" android:host="open" />
 			</intent-filter>
-		</activity-alias>
+		</activity>
 
 	</application>
 

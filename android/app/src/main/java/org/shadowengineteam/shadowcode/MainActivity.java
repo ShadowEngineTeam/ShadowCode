@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -123,6 +124,9 @@ public class MainActivity extends Activity
 		Uri address = intent.getData();
 		if (address != null && address.getQueryParameter("project") != null)
 			last.edit().putString("project", address.getQueryParameter("project")).putString("mod", address.getQueryParameter("mod")).commit();
+		// Opening another folder from the editor keeps the game
+		if (address != null && address.getQueryParameter("game") != null)
+			last.edit().putString("game", address.getQueryParameter("game")).commit();
 
 		String project = last.getString("project", null);
 		String mod = last.getString("mod", null);
@@ -214,7 +218,7 @@ public class MainActivity extends Activity
 			try
 			{
 				File stubs = new File(getFilesDir(), "cppia.zip");
-				copyAsset("cppia.zip", stubs);
+				copyStubs(stubs);
 				Os.setenv("HOME", getFilesDir().getPath(), true);
 				Os.setenv("TMPDIR", getCacheDir().getPath(), true);
 				Os.setenv("SHADOW_CODE_STATUS", status.getPath(), true);
@@ -239,10 +243,28 @@ public class MainActivity extends Activity
 		waitForStatus(status);
 	}
 
-	private void copyAsset(String name, File file) throws IOException
+	/**
+	 * What mods are compiled with. Each version of the game has its own, so it's taken from the installed one.
+	 */
+	private void copyStubs(File target) throws IOException
+	{
+		String game = getSharedPreferences("last", MODE_PRIVATE).getString("game", null);
+		try
+		{
+			copyAsset(game == null ? this : createPackageContext(game, 0), "cppia.zip", target);
+		}
+		catch (IOException | PackageManager.NameNotFoundException exception)
+		{
+			// The one from the last time still works when the game was removed
+			if (!target.exists())
+				throw new IOException("open the code of a mod in Shadow Engine first");
+		}
+	}
+
+	private static void copyAsset(Context from, String name, File file) throws IOException
 	{
 		File copy = new File(file.getPath() + ".new");
-		try (InputStream input = getAssets().open(name); OutputStream output = new FileOutputStream(copy))
+		try (InputStream input = from.getAssets().open(name); OutputStream output = new FileOutputStream(copy))
 		{
 			byte[] buffer = new byte[65536];
 			int length;

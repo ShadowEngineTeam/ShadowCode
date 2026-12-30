@@ -102,12 +102,12 @@ With `ANDROID_NDK_ROOT` set:
 haxe build-android-arm64.hxml
 haxe build-android-armv7.hxml
 cd android
-./gradlew assembleRelease -Pstubs=/path/to/cppia.zip -Pkeystore=/path/to/folder
+./gradlew assembleRelease -Pkeystore=/path/to/folder
 ```
 
 The folder of the keystore has a `key.keystore` and a `keystore.json`, like the one of Shadow Engine. Both apps need the same key, they share their user id to access the same files.
 
-Shadow Engine opens it with `shadowcode://open?project=/path/to/project&mod=/path/to/mod`.
+Shadow Engine opens it with `shadowcode://open?project=/path/to/project&mod=/path/to/mod&game=package.of.the.game`. The `cppia.zip` is taken from the assets of that game. `-Pstubs=/path/to/cppia.zip` adds one to the app, to test it without the game.
 
 ## Linux
 GTK 3 and WebKitGTK 4.1 are required, on Ubuntu 24.04:

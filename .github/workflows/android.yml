@@ -1,0 +1,79 @@
+name: Android
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, like 1.0.0
+        required: true
+        type: string
+      release:
+        description: Publish it as a release
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    env:
+      ANDROID_HOST: linux-x86_64
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@main
+        with:
+          submodules: true
+
+      - name: Extract Keystore
+        env:
+          SE_KEYSTORE_FILE: ${{ secrets.SE_KEYSTORE_FILE }}
+          SE_KEYSTORE_INFO_FILE: ${{ secrets.SE_KEYSTORE_INFO_FILE }}
+        run: |
+          # Android only lets it use the files of the game when both have the same key
+          if [ -z "$SE_KEYSTORE_FILE" ] || [ -z "$SE_KEYSTORE_INFO_FILE" ]; then
+            echo "::error::SE_KEYSTORE_FILE and SE_KEYSTORE_INFO_FILE are missing, this repository needs access to them"
+            exit 1
+          fi
+          mkdir "$RUNNER_TEMP/keystore"
+          echo "$SE_KEYSTORE_FILE" | base64 --decode > "$RUNNER_TEMP/keystore/key.keystore"
+          echo "$SE_KEYSTORE_INFO_FILE" | base64 --decode > "$RUNNER_TEMP/keystore/keystore.json"
+
+      - name: Setup Haxe
+        uses: ShadowEngineTeam/setup-haxe@main
+        with:
+          haxe-version: 4.3.7
+
+      - name: Setup Java
+        uses: actions/setup-java@main
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Install Libraries
+        run: haxelib git hxcpp https://github.com/ShadowEngineTeam/libhxcpp --quiet
+
+      - name: Compile
+        run: |
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME"
+          haxe build-android-arm64.hxml
+          haxe build-android-armv7.hxml
+
+      - name: Make APK
+        run: |
+          (cd android && ./gradlew assembleRelease --no-daemon -Pkeystore="$RUNNER_TEMP/keystore" -PappVersion="$VERSION" -PbuildNumber="$GITHUB_RUN_NUMBER")
+          mv android/app/build/outputs/apk/release/app-release.apk ShadowCode-Android.apk
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@main
+        with:
+          name: ShadowCode-Android
+          path: ShadowCode-Android.apk
+          if-no-files-found: error
+
+      - name: Publish Release
+        if: ${{ inputs.release }}
+        run: gh release create "$VERSION" ShadowCode-Android.apk --target "$GITHUB_SHA" --title "$VERSION" --generate-notes

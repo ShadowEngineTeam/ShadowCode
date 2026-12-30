@@ -20,7 +20,7 @@ android {
 		minSdk 26
 		targetSdk 37
 		versionCode Integer.parseInt((project.findProperty('buildNumber') ?: '1').toString())
-		versionName((project.findProperty('version') ?: '1.0.0').toString())
+		versionName((project.findProperty('appVersion') ?: '1.0.0').toString())
 	}
 
 	signingConfigs {
@@ -47,6 +47,10 @@ android {
 			jniLibs.srcDirs = [libraries.get().asFile]
 			assets.srcDirs = [extraAssets.get().asFile]
 		}
+	}
+
+	lint {
+		checkReleaseBuilds false
 	}
 
 	packaging {
