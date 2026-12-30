@@ -384,7 +384,9 @@ static void hideKeyboardBar(WKWebView *webView)
 - (void)keyboardChanged:(NSNotification *)notification
 {
 	CGRect keyboard = [self.view convertRect:[notification.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue] fromView:nil];
-	CGFloat covered = CGRectGetMaxY(self.view.bounds) - self.view.safeAreaInsets.bottom - CGRectGetMinY(keyboard);
+	// It has no size when the keyboard of another view goes away, like the one of the file dialog
+	CGRect overlap = CGRectIntersection(self.view.bounds, keyboard);
+	CGFloat covered = CGRectIsEmpty(overlap) ? 0 : CGRectGetMaxY(self.view.bounds) - self.view.safeAreaInsets.bottom - CGRectGetMinY(overlap);
 	_bottom.constant = -MAX(0, covered);
 	[self.view layoutIfNeeded];
 	// iOS moves the page to the text field by itself, but it has room already
