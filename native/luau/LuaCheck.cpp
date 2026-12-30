@@ -23,6 +23,7 @@ struct GlobalFinder : Luau::AstVisitor
 	std::vector<Luau::AstExprGlobal *> read;
 	std::unordered_set<Luau::AstLocal *> localFunctions;
 	std::vector<Luau::AstExprCall *> withText;
+	std::vector<Luau::AstExprCall *> withHaxe;
 
 	const char *code;
 	std::vector<size_t> lines{0};
@@ -122,6 +123,8 @@ struct GlobalFinder : Luau::AstVisitor
 
 		used.insert(global->name.value);
 		called.push_back(global);
+		if (global->name == "runHaxeCode" && node->args.size > 0 && node->args.data[0]->is<Luau::AstExprConstantString>())
+			withHaxe.push_back(node);
 		for (Luau::AstExpr *argument : node->args)
 			argument->visit(this);
 
@@ -170,6 +173,20 @@ char *checkLua(const char *code, size_t length)
 			if (global == nullptr || finder.functions.count(global->name.value) == 0)
 				add(result, 'T', call->args.data[0]->location, global == nullptr ? "" : global->name.value);
 		}
+		for (Luau::AstExprCall *call : finder.withHaxe)
+		{
+			std::string brought;
+			auto *variables = call->args.size > 1 ? call->args.data[1]->as<Luau::AstExprTable>() : nullptr;
+			if (variables != nullptr)
+				for (const Luau::AstExprTable::Item &item : variables->items)
+					if (item.key != nullptr && item.key->is<Luau::AstExprConstantString>())
+					{
+						const auto &name = item.key->as<Luau::AstExprConstantString>()->value;
+						brought += std::string(name.data, name.size) + ' ';
+					}
+			add(result, 'H', call->args.data[0]->location, brought);
+		}
+
 		auto addMissing = [&](char kind, const std::vector<Luau::AstExprGlobal *> &globals) {
 			for (Luau::AstExprGlobal *global : globals)
 			{
