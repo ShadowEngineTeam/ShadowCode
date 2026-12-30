@@ -2,6 +2,7 @@
 	<pragma once="true" />
 
 	<set name="EFSW_DIR" value="${this_dir}/efsw" />
+	<set name="LUAU_DIR" value="${haxelib:hxluau}/project/lib/luau" />
 	<set name="TINYFD_DIR" value="${this_dir}/tinyfiledialogs" />
 	<set name="TRASHCAN_DIR" value="${this_dir}/libtrashcan/src" />
 
@@ -44,6 +45,28 @@
 		<file name="${TRASHCAN_DIR}/trashcan.c" unless="mobile" />
 	</files>
 
+	<!-- Only what reads Lua, nothing that runs it -->
+	<files id="luau">
+		<compilerflag value="-I${LUAU_DIR}/Ast/include" />
+		<compilerflag value="-I${LUAU_DIR}/Common/include" />
+		<compilerflag value="-DNDEBUG" />
+		<compilerflag value="-std=c++17" unless="windows" />
+		<compilerflag value="-std:c++17" if="windows" unless="mingw" />
+		<compilerflag value="-std=c++17" if="mingw" />
+		<compilerflag value="-EHsc" if="windows" unless="mingw" />
+
+		<file name="${LUAU_DIR}/Common/src/StringUtils.cpp" />
+		<file name="${LUAU_DIR}/Common/src/TimeTrace.cpp" />
+		<file name="${LUAU_DIR}/Ast/src/Allocator.cpp" />
+		<file name="${LUAU_DIR}/Ast/src/Ast.cpp" />
+		<file name="${LUAU_DIR}/Ast/src/Confusables.cpp" />
+		<file name="${LUAU_DIR}/Ast/src/Cst.cpp" />
+		<file name="${LUAU_DIR}/Ast/src/Lexer.cpp" />
+		<file name="${LUAU_DIR}/Ast/src/Location.cpp" />
+		<file name="${LUAU_DIR}/Ast/src/Parser.cpp" />
+		<file name="${this_dir}/luau/LuaCheck.cpp" />
+	</files>
+
 	<files id="libhaxe">
 		<compilerflag value="-std=c++17" unless="windows" />
 		<file name="${this_dir}/libhaxe/HaxeThread.cpp" />
@@ -63,6 +86,7 @@
 
 	<target id="haxe">
 		<files id="native_libs" />
+		<files id="luau" />
 
 		<section if="LIBHAXE">
 			<files id="libhaxe" />

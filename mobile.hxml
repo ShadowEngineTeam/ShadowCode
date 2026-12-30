@@ -1,6 +1,8 @@
 # Like common.hxml, but the app in android or ios shows the editor
 --class-path source
 --main Main
+--library SScript
+-D hscriptPos
 --dce full
 --macro macros.AssetsMacro.build()
 --macro macros.LibHaxeMacro.build()

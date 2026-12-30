@@ -57,11 +57,13 @@ The native externs require the C++ libs' submodules:
 git submodule update --init
 ```
 
-Then install [libhxcpp](https://github.com/ShadowEngineTeam/libhxcpp) and [hxwebview](https://github.com/ShadowEngineTeam/hxwebview) in a local repository:
+Then install [libhxcpp](https://github.com/ShadowEngineTeam/libhxcpp), [hxwebview](https://github.com/ShadowEngineTeam/hxwebview), and the libraries that check scripts, [ShadowScript](https://github.com/ShadowEngineTeam/ShadowScript) and [hxluau](https://github.com/ShadowEngineTeam/hxluau), in a local repository:
 ```bash
 haxelib newrepo
 haxelib git hxcpp https://github.com/ShadowEngineTeam/libhxcpp
 haxelib git hxwebview https://github.com/ShadowEngineTeam/hxwebview
+haxelib git SScript https://github.com/ShadowEngineTeam/ShadowScript --skip-dependencies
+haxelib git hxluau https://github.com/ShadowEngineTeam/hxluau --skip-dependencies
 ```
 
 ## Haxe Inside Of The App

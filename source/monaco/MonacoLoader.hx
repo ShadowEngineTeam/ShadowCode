@@ -9,6 +9,7 @@ import haxe.macro.Compiler;
 import haxe.Exception;
 import languageServer.HaxeRunner;
 import haxe.io.Path;
+import scripts.ScriptChecker;
 import project.ExtensionFiles;
 import project.Project;
 import utils.SingleInstance;
@@ -150,6 +151,7 @@ class MonacoLoader
 		FileHandlers.register([project.folder, userData]);
 		FileWatcher.start(project.folder);
 		ExtensionFiles.registerHandlers();
+		ScriptChecker.registerHandlers();
 		HaxeRunner.registerHandlers(project.folder);
 		project.registerHandlers();
 		#if mobile

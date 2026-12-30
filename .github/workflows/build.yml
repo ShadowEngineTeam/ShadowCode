@@ -65,6 +65,8 @@ jobs:
         shell: bash
         run: |
           haxelib git hxcpp https://github.com/ShadowEngineTeam/libhxcpp --quiet
+          haxelib git SScript https://github.com/ShadowEngineTeam/ShadowScript --skip-dependencies --quiet
+          haxelib git hxluau https://github.com/ShadowEngineTeam/hxluau --skip-dependencies --quiet
           haxelib git hxwebview https://github.com/ShadowEngineTeam/hxwebview --quiet
 
       - name: Compile
@@ -191,7 +193,10 @@ jobs:
           java-version: 25
 
       - name: Install Libraries
-        run: haxelib git hxcpp https://github.com/ShadowEngineTeam/libhxcpp --quiet
+        run: |
+          haxelib git hxcpp https://github.com/ShadowEngineTeam/libhxcpp --quiet
+          haxelib git SScript https://github.com/ShadowEngineTeam/ShadowScript --skip-dependencies --quiet
+          haxelib git hxluau https://github.com/ShadowEngineTeam/hxluau --skip-dependencies --quiet
 
       - name: Compile
         run: |
@@ -234,6 +239,8 @@ jobs:
         run: |
           brew install ldid
           haxelib git hxcpp https://github.com/ShadowEngineTeam/libhxcpp --quiet
+          haxelib git SScript https://github.com/ShadowEngineTeam/ShadowScript --skip-dependencies --quiet
+          haxelib git hxluau https://github.com/ShadowEngineTeam/hxluau --skip-dependencies --quiet
 
       - name: Compile
         run: haxe build-ios-arm64.hxml

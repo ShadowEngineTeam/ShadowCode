@@ -1,6 +1,8 @@
 --class-path source
 --main Main
 --library hxwebview
+--library SScript
+-D hscriptPos
 --dce full
 --macro macros.AssetsMacro.build()
 --macro macros.LibHaxeMacro.build()
