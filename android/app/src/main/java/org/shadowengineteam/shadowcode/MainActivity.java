@@ -371,6 +371,8 @@ public class MainActivity extends Activity
 		WebSettings settings = webView.getSettings();
 		settings.setJavaScriptEnabled(true);
 		settings.setDomStorageEnabled(true);
+		// For the sounds of extensions
+		settings.setMediaPlaybackRequiresUserGesture(false);
 		webView.addJavascriptInterface(new PageInterface(), "shadowCodeApp");
 		// Also for its confirm boxes
 		webView.setWebChromeClient(new WebChromeClient()

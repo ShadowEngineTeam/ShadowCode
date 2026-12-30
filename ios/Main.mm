@@ -353,6 +353,9 @@ static void hideKeyboardBar(WKWebView *webView)
 	allowKeyboard();
 
 	WKWebViewConfiguration *configuration = [WKWebViewConfiguration new];
+	// For the sounds of extensions
+	configuration.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
+	configuration.allowsInlineMediaPlayback = YES;
 	[configuration.userContentController addUserScript:[[WKUserScript alloc] initWithSource:PAGE_INTERFACE injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
 
 	_webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];

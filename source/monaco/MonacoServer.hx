@@ -141,7 +141,7 @@ class MonacoServer
 			if (path == Bridge.REQUEST_PATH)
 			{
 				if (query == 'token=${Bridge.token}')
-					answerRequest(client, Std.parseInt(headers.get('content-length') ?? '') ?? 0);
+					answerRequest(client, Std.parseInt(headers.get('content-length') ?? '') ?? 0, headers.get('content-type') == Mime.ApplicationOctetStream);
 				else
 					client.output.writeString('HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n');
 				client.close();
@@ -204,10 +204,10 @@ class MonacoServer
 		}
 	}
 
-	private static function answerRequest(client:Socket, length:Int):Void
+	private static function answerRequest(client:Socket, length:Int, isBinary:Bool):Void
 	{
-		final request:String = client.input.read(length).toString();
-		switch (Bridge.answer(Text(request)))
+		final request:Bytes = client.input.read(length);
+		switch (Bridge.answer(isBinary ? Binary(request) : Text(request.toString())))
 		{
 			case Text(text):
 				final data:Bytes = Bytes.ofString(text);
