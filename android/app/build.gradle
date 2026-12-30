@@ -1,0 +1,75 @@
+import groovy.json.JsonSlurper
+
+plugins {
+	id 'com.android.application'
+}
+
+// -Pstubs=cppia.zip has what the engine's mods are compiled with
+def stubs = project.findProperty('stubs')
+// -Pkeystore=folder has key.keystore and keystore.json, like the one of the engine. Both apps need the same key to share their files.
+def keystore = project.findProperty('keystore')
+def libraries = layout.buildDirectory.dir('jniLibs')
+def extraAssets = layout.buildDirectory.dir('extraAssets')
+
+android {
+	namespace 'org.shadowengineteam.shadowcode'
+	compileSdk 37
+
+	defaultConfig {
+		applicationId 'org.shadowengineteam.shadowcode'
+		minSdk 26
+		targetSdk 37
+		versionCode Integer.parseInt((project.findProperty('buildNumber') ?: '1').toString())
+		versionName((project.findProperty('version') ?: '1.0.0').toString())
+	}
+
+	signingConfigs {
+		if (keystore != null) {
+			release {
+				def info = new JsonSlurper().parse(rootProject.file("$keystore/keystore.json"))
+				storeFile rootProject.file("$keystore/key.keystore")
+				storePassword info.storepass
+				keyAlias info.alias
+				keyPassword info.keypass
+			}
+		}
+	}
+
+	buildTypes {
+		release {
+			minifyEnabled false
+			signingConfig keystore != null ? signingConfigs.release : signingConfigs.debug
+		}
+	}
+
+	sourceSets {
+		main {
+			jniLibs.srcDirs = [libraries.get().asFile]
+			assets.srcDirs = [extraAssets.get().asFile]
+		}
+	}
+
+	packaging {
+		jniLibs.useLegacyPackaging = true
+	}
+}
+
+tasks.register('copyLibraries', Sync) {
+	['arm64': ['64', 'arm64-v8a'], 'armv7': ['v7', 'armeabi-v7a']].each { arch, names ->
+		from("$rootDir/../export/android-$arch/libShadowCode-${names[0]}.so") {
+			into names[1]
+			rename { 'libShadowCode.so' }
+		}
+	}
+	into libraries
+}
+
+tasks.register('copyStubs', Sync) {
+	if (stubs != null)
+		from(rootProject.file(stubs)) {
+			rename { 'cppia.zip' }
+		}
+	into extraAssets
+}
+
+preBuild.dependsOn 'copyLibraries', 'copyStubs'

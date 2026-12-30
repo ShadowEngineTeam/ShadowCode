@@ -71,7 +71,8 @@ class Project
 	public function open():Void
 	{
 		stubs?.check();
-		if (stubs != null && !FileSystem.exists(Path.join([folder, 'source'])))
+		// Any other folder can be opened too, those aren't mods
+		if (stubs != null && modFolder != null && !FileSystem.exists(Path.join([folder, 'source'])))
 			copyTemplate(stubs.template);
 
 		final modFolder:Null<String> = modFolder;
@@ -116,7 +117,8 @@ class Project
 		// After the stubs, the last folder wins when two have the same class
 		arguments.push('--class-path');
 		arguments.push('source');
-		arguments.push('Main');
+		if (modFolder != null)
+			arguments.push('Main');
 		if (FileSystem.exists(Path.join([folder, 'build.hxml'])))
 			arguments.push('build.hxml');
 

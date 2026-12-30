@@ -5,6 +5,7 @@ import haxe.atomic.AtomicBool;
 import haxe.io.Bytes;
 import haxe.io.Path;
 import haxe.io.Mime;
+import project.ExtensionFiles;
 import haxe.Resource;
 import haxe.Exception;
 import sys.io.File;
@@ -131,6 +132,7 @@ class MonacoServer
 				return;
 			}
 
+			path = path.urlDecode();
 			if (path.split('/').contains('..') || path.contains('\\'))
 			{
 				sendError(client);
@@ -138,7 +140,7 @@ class MonacoServer
 				return;
 			}
 
-			var absolutePath:String = root + path;
+			var absolutePath:String = path.startsWith(ExtensionFiles.PATH) ? ExtensionFiles.folder + path.substr(ExtensionFiles.PATH.length - 1) : root + path;
 
 			if (!exists(absolutePath))
 			{

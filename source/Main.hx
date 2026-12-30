@@ -39,9 +39,11 @@ class Main
 			return;
 		}
 
-		final serve:Bool = Sys.args().contains('--serve');
+		final serve:Bool = getArguments().contains('--serve');
+		#if !mobile
 		if (!serve && SingleInstance.checkOther(folder))
 			return;
+		#end
 
 		final project:Project = new Project(folder, getArgument('--mod'), getArgument('--stubs'));
 		try
@@ -57,7 +59,30 @@ class Main
 		if (serve)
 			MonacoLoader.serve(project);
 		else
-			MonacoLoader.load(true, project);
+			MonacoLoader.load(#if !mobile true, #end project);
+	}
+
+	/**
+	 * The apps for phones put them in the environment, nothing can start those with arguments.
+	 */
+	private static function getArguments():Array<String>
+	{
+		#if mobile
+		final arguments:Array<String> = [];
+		for (name => option in ['SHADOW_CODE_PROJECT' => null, 'SHADOW_CODE_MOD' => '--mod', 'SHADOW_CODE_STUBS' => '--stubs'])
+		{
+			final value:Null<String> = Sys.getEnv(name);
+			if (value == null || value == '')
+				continue;
+			if (option != null)
+				arguments.push(option);
+			arguments.push(value);
+		}
+
+		return arguments;
+		#else
+		return Sys.args();
+		#end
 	}
 
 	/**
@@ -68,7 +93,7 @@ class Main
 	private static function getArgument(option:Null<String>):Null<String>
 	{
 		var last:Null<String> = null;
-		for (arg in Sys.args())
+		for (arg in getArguments())
 		{
 			if (arg.startsWith('--'))
 			{

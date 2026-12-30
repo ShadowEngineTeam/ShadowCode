@@ -3,13 +3,17 @@ package monaco;
 import bridge.Bridge;
 import bridge.FileHandlers;
 import files.FileWatcher;
+import haxe.macro.Compiler;
 import haxe.Exception;
 import languageServer.HaxeRunner;
+import project.ExtensionFiles;
 import project.Project;
 import utils.SingleInstance;
 import utils.Util;
+#if !mobile
 import webview.WebView;
 import window.WindowFrame;
+#end
 import haxe.atomic.AtomicBool;
 
 using StringTools;
@@ -17,11 +21,29 @@ using StringTools;
 @:nullSafety
 class MonacoLoader
 {
+	#if !mobile
 	public static var webview:Null<WebView> = null;
+	#end
 	public static var running:AtomicBool = new AtomicBool(false);
 
 	public static inline final CLIENT_FOLDER:String = 'shadowcode';
 
+	#if mobile
+	/**
+	 * The app around it shows the page, it waits for the address in this file.
+	 */
+	public static function load(project:Project):Void
+	{
+		registerHandlers(project);
+		MonacoServer.startServer(CLIENT_FOLDER);
+		SingleInstance.register(project);
+		running.store(true);
+		Util.tellApp('url', getClientUrl());
+
+		while (running.load())
+			Sys.sleep(0.5);
+	}
+	#else
 	public static function load(debug:Bool = false, project:Project):Void
 	{
 		registerHandlers(project);
@@ -55,6 +77,8 @@ class MonacoLoader
 		cleanup(false);
 	}
 
+	#end
+
 	/**
 	 * Start the client without a webview.
 	 * Useful for running the editor on your own browser
@@ -87,17 +111,25 @@ class MonacoLoader
 		final userData:String = Util.getUserDataFolder();
 		Bridge.register('app.info', (_, _) -> {
 			protocol: Bridge.PROTOCOL_VERSION,
-			platform: Sys.systemName(),
+			// Only for what the editor does differently, like paths
+			platform: #if android 'Linux' #elseif ios 'Mac' #else Sys.systemName() #end,
 			root: project.folder,
 			userData: userData,
 			haxeArguments: project.getHaxeArguments(),
-			name: project.name
+			name: project.name,
+			haxe: Compiler.getDefine('haxe')
 		});
 		FileHandlers.register([project.folder, userData]);
 		FileWatcher.start(project.folder);
+		ExtensionFiles.registerHandlers();
 		HaxeRunner.registerHandlers(project.folder);
 		project.registerHandlers();
+		#if mobile
+		Bridge.register('window.state', (_, _) -> {customFrame: false, maximized: false});
+		Bridge.register('window.focus', (_, _) -> {focused: false});
+		#else
 		WindowFrame.registerHandlers();
+		#end
 	}
 
 	public static function cleanup(terminate:Bool = true):Void
@@ -110,6 +142,7 @@ class MonacoLoader
 		SingleInstance.unregister();
 		MonacoServer.closeServer();
 
+		#if !mobile
 		if (webview != null)
 		{
 			if (terminate)
@@ -117,5 +150,6 @@ class MonacoLoader
 			webview.destroy();
 			webview = null;
 		}
+		#end
 	}
 }

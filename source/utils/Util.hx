@@ -3,7 +3,9 @@ package utils;
 #if !macro
 import cpp.ConstCharStar;
 import cpp.vm.Gc;
+#if !mobile
 import native.TinyFileDialogs;
+#end
 #end
 import haxe.io.Path;
 import haxe.macro.Expr.ExprOf;
@@ -51,7 +53,31 @@ class Util
 		#end
 	}
 
-	#if !macro
+	#if (mobile && !macro)
+	/**
+	 * Only for messages, there's nothing to answer with.
+	 */
+	public static function showAlert(title:String, message:String, buttons:String, icon:String):Bool
+	{
+		tellApp('message', message);
+
+		return true;
+	}
+
+	/**
+	 * The app that shows the editor waits for this file.
+	 */
+	public static function tellApp(type:String, text:String):Void
+	{
+		final file:Null<String> = Sys.getEnv('SHADOW_CODE_STATUS');
+		if (file == null)
+			return;
+
+		// Renamed once it's complete, so it never reads half of it
+		sys.io.File.saveContent('$file.new', '$type\n$text');
+		FileSystem.rename('$file.new', file);
+	}
+	#elseif !macro
 	public static function showAlert(title:String, message:String, buttons:String, icon:String):Bool
 	{
 		final text:ConstCharStar = message.replace("'", '’').replace('"', '”').replace('`', '’');

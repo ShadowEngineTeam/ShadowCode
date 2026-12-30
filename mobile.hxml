@@ -1,0 +1,12 @@
+# Like common.hxml, but the app in android or ios shows the editor
+--class-path source
+--main Main
+--dce full
+--macro macros.AssetsMacro.build()
+--macro macros.LibHaxeMacro.build()
+-D mobile
+-D HAXE_OUTPUT_FILE=ShadowCode
+-D HXCPP_CPP17
+-D HXCPP_CHECK_POINTER
+-D HXCPP_STACK_LINE
+-D HXCPP_STACK_TRACE

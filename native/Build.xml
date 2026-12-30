@@ -34,14 +34,14 @@
 		<file name="${EFSW_DIR}/src/efsw/platform/posix/FileSystemImpl.cpp" unless="windows" />
 		<file name="${EFSW_DIR}/src/efsw/platform/posix/SystemImpl.cpp" unless="windows" />
 		<file name="${EFSW_DIR}/src/efsw/FileWatcherFSEvents.cpp" if="macos" />
-		<file name="${EFSW_DIR}/src/efsw/FileWatcherKqueue.cpp" if="macos" />
+		<file name="${EFSW_DIR}/src/efsw/FileWatcherKqueue.cpp" if="macos || ios" />
 		<file name="${EFSW_DIR}/src/efsw/WatcherFSEvents.cpp" if="macos" />
-		<file name="${EFSW_DIR}/src/efsw/WatcherKqueue.cpp" if="macos" />
-		<file name="${EFSW_DIR}/src/efsw/FileWatcherInotify.cpp" if="linux" />
-		<file name="${EFSW_DIR}/src/efsw/WatcherInotify.cpp" if="linux" />
+		<file name="${EFSW_DIR}/src/efsw/WatcherKqueue.cpp" if="macos || ios" />
+		<file name="${EFSW_DIR}/src/efsw/FileWatcherInotify.cpp" if="linux || android" />
+		<file name="${EFSW_DIR}/src/efsw/WatcherInotify.cpp" if="linux || android" />
 
-		<file name="${TINYFD_DIR}/tinyfiledialogs.c" />
-		<file name="${TRASHCAN_DIR}/trashcan.c" />
+		<file name="${TINYFD_DIR}/tinyfiledialogs.c" unless="mobile" />
+		<file name="${TRASHCAN_DIR}/trashcan.c" unless="mobile" />
 	</files>
 
 	<files id="libhaxe">
@@ -88,6 +88,13 @@
 			<section if="macos">
 				<vflag name="-framework" value="Security" />
 			</section>
+			<section if="ios">
+				<vflag name="-framework" value="Security" />
+			</section>
+			<section if="android">
+				<lib name="-lm" />
+				<lib name="-ldl" />
+			</section>
 			<section if="linux">
 				<lib name="-lm" />
 				<lib name="-ldl" />
@@ -101,6 +108,11 @@
 			<lib name="ole32.lib" />
 			<lib name="shell32.lib" />
 			<lib name="user32.lib" />
+		</section>
+
+		<section if="ios">
+			<vflag name="-framework" value="CoreFoundation" />
+			<vflag name="-framework" value="CoreServices" />
 		</section>
 
 		<section if="macos">

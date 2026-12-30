@@ -1,0 +1,5 @@
+mobile.hxml
+--cpp export/android-arm64
+-D android
+-D HXCPP_ARM64
+-D HXCPP_ANDROID_PLATFORM=26

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shared user lets it use the files of Shadow Engine. It can't be changed later, Android refuses the update. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:sharedUserId="org.shadowengineteam">
+
+	<permission android:name="org.shadowengineteam.permission.OPEN_SHADOW_CODE" android:protectionLevel="signature" />
+
+	<uses-permission android:name="android.permission.INTERNET" />
+	<!-- Only for when Shadow Engine keeps its files in the shared storage -->
+	<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+	<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+
+	<application
+		android:enableOnBackInvokedCallback="false"
+		android:icon="@mipmap/icon"
+		android:label="Shadow Code"
+		android:largeHeap="true"
+		android:requestLegacyExternalStorage="true"
+		android:theme="@style/ShadowCode"
+		android:usesCleartextTraffic="true">
+
+		<activity
+			android:name=".MainActivity"
+			android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+			android:exported="true"
+			android:launchMode="singleTask"
+			android:windowSoftInputMode="adjustResize">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity>
+
+		<!-- shadowcode://open?project=folder&mod=folder, only Shadow Engine can use it -->
+		<activity-alias
+			android:name=".OpenProject"
+			android:exported="true"
+			android:permission="org.shadowengineteam.permission.OPEN_SHADOW_CODE"
+			android:targetActivity=".MainActivity">
+			<intent-filter>
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<data android:scheme="shadowcode" android:host="open" />
+			</intent-filter>
+		</activity-alias>
+
+	</application>
+
+</manifest>

@@ -6,7 +6,9 @@ import haxe.io.Path;
 import cpp.ConstCharStar;
 import cpp.vm.Gc;
 import native.StdFilesystem;
+#if !mobile
 import native.Trashcan;
+#end
 import sys.FileSystem;
 import sys.io.File;
 
@@ -183,6 +185,10 @@ class FileHandlers
 	{
 		requireExisting(path);
 
+		#if mobile
+		// Phones don't have one for apps
+		deleteNow(path, true);
+		#else
 		final target:ConstCharStar = path;
 		Gc.enterGCFreeZone();
 		final status:Int = Trashcan.softDelete(target);
@@ -190,6 +196,7 @@ class FileHandlers
 
 		if (status != 0)
 			throw new BridgeError('NoPermissions', 'Could not move $path to the trash: ${Trashcan.statusMessage(status).toString()}');
+		#end
 	}
 
 	static function deleteNow(path:String, recursive:Bool):Void

@@ -93,6 +93,22 @@ The engine starts it with the project, the folder of the mod to build into, and 
 
 A project has its code in `source`, starting with `Main.hx`. Files in `assets` get copied to the mod. A `build.hxml` is only needed for macros and defines. See `cppia-template` for an example.
 
+## Android
+The app is in `android`, it shows the same editor with a layout for phones. It needs `libhaxe-64.a` and `libhaxe-v7.a` in `native/libhaxe/lib/Android`, phones have no Haxe that could be used instead.
+
+With `ANDROID_NDK_ROOT` set:
+
+```bash
+haxe build-android-arm64.hxml
+haxe build-android-armv7.hxml
+cd android
+./gradlew assembleRelease -Pstubs=/path/to/cppia.zip -Pkeystore=/path/to/folder
+```
+
+The folder of the keystore has a `key.keystore` and a `keystore.json`, like the one of Shadow Engine. Both apps need the same key, they share their user id to access the same files.
+
+Shadow Engine opens it with `shadowcode://open?project=/path/to/project&mod=/path/to/mod`.
+
 ## Linux
 GTK 3 and WebKitGTK 4.1 are required, on Ubuntu 24.04:
 ```bash
@@ -118,3 +134,5 @@ haxe build-mac-arm64.hxml
 The output would be at `./export/mac/ShadowCode`.
 `build-mac-x64.hxml` is available for intel macs
 
+# Extensions
+Extensions for VS Code come from [Open VSX](https://open-vsx.org), or from a `.vsix` file. Only the ones that also work on the web can be used, since there's no nodejs. The ones for Haxe can't be installed, `client/src/workbench/defaults.ts` has the list.
