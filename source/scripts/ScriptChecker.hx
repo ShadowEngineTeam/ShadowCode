@@ -75,9 +75,9 @@ class ScriptChecker
 	}
 
 	/**
-	 * It stops at the first mistake, and only has names when there is none.
+	 * It stops at the first mistake, and only has content when there is none.
 	 */
-	static function checkHScript(code:String):{?error:{start:Int, end:Int, message:String}, names:Array<ScriptName>}
+	static function checkHScript(code:String):{?error:{start:Int, end:Int, message:String}, ?content:ScriptContent}
 	{
 		final parser:SafeParser = new SafeParser();
 		parser.allowTypes = true;
@@ -85,15 +85,15 @@ class ScriptChecker
 		parser.allowRegex = true;
 		try
 		{
-			return {names: ScriptNames.find(parser.parseString(code))};
+			return {content: ScriptNames.find(parser.parseString(code))};
 		}
 		catch (error:Error)
 		{
-			return {error: {start: error.pmin, end: error.pmax + 1, message: getMessage(error.e)}, names: []};
+			return {error: {start: error.pmin, end: error.pmax + 1, message: getMessage(error.e)}};
 		}
 		catch (error:Exception)
 		{
-			return {error: {start: code.length, end: code.length, message: error.message}, names: []};
+			return {error: {start: code.length, end: code.length, message: error.message}};
 		}
 	}
 

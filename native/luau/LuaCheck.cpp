@@ -19,7 +19,7 @@ struct GlobalFinder : Luau::AstVisitor
 	std::unordered_set<std::string> assigned;
 	std::unordered_set<std::string> used;
 	std::vector<Luau::AstExprGlobal *> written;
-	std::vector<Luau::AstExprGlobal *> called;
+	std::vector<Luau::AstExprCall *> called;
 	std::vector<Luau::AstExprGlobal *> read;
 	std::unordered_set<Luau::AstLocal *> localFunctions;
 	std::vector<Luau::AstExprCall *> withText;
@@ -122,7 +122,7 @@ struct GlobalFinder : Luau::AstVisitor
 			return true;
 
 		used.insert(global->name.value);
-		called.push_back(global);
+		called.push_back(node);
 		if (global->name == "runHaxeCode" && node->args.size > 0 && node->args.data[0]->is<Luau::AstExprConstantString>())
 			withHaxe.push_back(node);
 		for (Luau::AstExpr *argument : node->args)
@@ -150,6 +150,60 @@ static void add(std::string &result, char kind, const Luau::Location &place, std
 	for (unsigned int number : {place.begin.line, place.begin.column, place.end.line, place.end.column})
 		result += ' ' + std::to_string(number);
 	result += ' ' + text + '\n';
+}
+
+/**
+ * String, number, bool, table, function, nil, unknown, or + for possibly more than one.
+ */
+static char getKind(Luau::AstExpr *value, bool isLast)
+{
+	if (auto *group = value->as<Luau::AstExprGroup>())
+		return getKind(group->expr, false);
+	if (value->is<Luau::AstExprConstantString>() || value->is<Luau::AstExprInterpString>())
+		return 's';
+	if (value->is<Luau::AstExprConstantNumber>())
+		return 'n';
+	if (value->is<Luau::AstExprConstantBool>())
+		return 'b';
+	if (value->is<Luau::AstExprTable>())
+		return 't';
+	if (value->is<Luau::AstExprFunction>())
+		return 'f';
+	if (value->is<Luau::AstExprConstantNil>())
+		return 'z';
+	if (auto *unary = value->as<Luau::AstExprUnary>())
+		return unary->op == Luau::AstExprUnary::Op::Not ? 'b' : unary->op == Luau::AstExprUnary::Op::Minus ? 'n' : 'u';
+	if (auto *binary = value->as<Luau::AstExprBinary>())
+		return binary->op == Luau::AstExprBinary::Op::Concat ? 'c' : 'u';
+	if (isLast && (value->is<Luau::AstExprCall>() || value->is<Luau::AstExprVarargs>()))
+		return '+';
+	return 'u';
+}
+
+static std::string toText(const Luau::AstArray<char> &text)
+{
+	return std::string(text.data, text.size);
+}
+
+static void addCall(std::string &result, Luau::AstExprCall *call, const std::string &name)
+{
+	std::string kinds;
+	for (size_t i = 0; i < call->args.size; i++)
+		kinds += getKind(call->args.data[i], i + 1 == call->args.size);
+	add(result, 'A', call->func->location, name + ' ' + kinds);
+
+	for (size_t i = 0; i < call->args.size; i++)
+	{
+		std::string start = std::to_string(i) + ' ';
+		if (auto *text = call->args.data[i]->as<Luau::AstExprConstantString>())
+			add(result, 'P', text->location, start + toText(text->value));
+		else if (auto *table = call->args.data[i]->as<Luau::AstExprTable>())
+		{
+			for (const Luau::AstExprTable::Item &item : table->items)
+				if (auto *key = item.key == nullptr ? nullptr : item.key->as<Luau::AstExprConstantString>())
+					add(result, 'K', key->location, start + toText(key->value));
+		}
+	}
 }
 
 char *checkLua(const char *code, size_t length)
@@ -181,15 +235,23 @@ char *checkLua(const char *code, size_t length)
 				for (const Luau::AstExprTable::Item &item : variables->items)
 					if (item.key != nullptr && item.key->is<Luau::AstExprConstantString>())
 					{
-						const auto &name = item.key->as<Luau::AstExprConstantString>()->value;
-						brought += std::string(name.data, name.size) + ' ';
+						brought += toText(item.key->as<Luau::AstExprConstantString>()->value) + ' ';
 					}
 			add(result, 'H', call->args.data[0]->location, brought);
 		}
 
-		auto addMissing = [&](char kind, const std::vector<Luau::AstExprGlobal *> &globals) {
-			for (Luau::AstExprGlobal *global : globals)
+		for (Luau::AstExprCall *call : finder.called)
+		{
+			std::string name = call->func->as<Luau::AstExprGlobal>()->name.value;
+			if (finder.functions.count(name) == 0 && finder.assigned.count(name) == 0)
+				addCall(result, call, name);
+		}
+
+		auto addMissing = [&](char kind, const auto &expressions) {
+			for (Luau::AstExpr *expression : expressions)
 			{
+				auto *call = expression->as<Luau::AstExprCall>();
+				auto *global = (call == nullptr ? expression : call->func)->as<Luau::AstExprGlobal>();
 				std::string name = global->name.value;
 				bool isKnown = finder.functions.count(name) > 0 || (kind == 'W' ? finder.used : finder.assigned).count(name) > 0;
 				if (!isKnown)
