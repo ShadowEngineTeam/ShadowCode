@@ -42,9 +42,13 @@ class HaxeRunner
 		Sys.putEnv('HAXE_COMPLETION_SERVER', '1');
 
 		Bridge.register('haxe.run', (params, _) -> run(params.program, params.args));
+		#if LIBHAXE
+		LibHaxe.registerHandlers(folder);
+		#else
 		Bridge.register('haxe.start', (params, _) -> start(params.id, params.args));
 		Bridge.register('haxe.write', (params, body) -> write(params.id, body));
 		Bridge.register('haxe.stop', (params, _) -> stop(params.id));
+		#end
 	}
 
 	/**
@@ -52,6 +56,11 @@ class HaxeRunner
 	 */
 	public static function run(program:String, args:Array<String>):HaxeResult
 	{
+		#if LIBHAXE
+		if (program == 'haxe')
+			return LibHaxe.run(args);
+		#end
+
 		final process:Process = open(program, args);
 		var errors:String = '';
 		final done:Lock = new Lock();
@@ -97,6 +106,10 @@ class HaxeRunner
 	 */
 	public static function stop(?only:Int):Dynamic
 	{
+		#if LIBHAXE
+		LibHaxe.stop(only);
+		#end
+
 		mutex.acquire();
 		final running:Null<Process> = only == null || only == id ? process : null;
 		if (running != null)

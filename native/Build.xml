@@ -44,7 +44,13 @@
 		<file name="${TRASHCAN_DIR}/trashcan.c" />
 	</files>
 
+	<files id="libhaxe">
+		<compilerflag value="-std=c++17" unless="windows" />
+		<file name="${this_dir}/libhaxe/HaxeThread.cpp" />
+	</files>
+
 	<files id="haxe">
+		<compilerflag value="-I${this_dir}" />
 		<compilerflag value="-I${EFSW_DIR}/include" />
 		<compilerflag value="-I${TINYFD_DIR}" />
 		<compilerflag value="-I${TRASHCAN_DIR}" />
@@ -57,6 +63,37 @@
 
 	<target id="haxe">
 		<files id="native_libs" />
+
+		<section if="LIBHAXE">
+			<files id="libhaxe" />
+			<lib name="${LIBHAXE}" />
+
+			<section if="windows">
+				<lib name="ws2_32.lib" unless="mingw" />
+				<lib name="crypt32.lib" unless="mingw" />
+				<lib name="bcrypt.lib" unless="mingw" />
+				<lib name="iphlpapi.lib" unless="mingw" />
+				<lib name="userenv.lib" unless="mingw" />
+				<lib name="psapi.lib" unless="mingw" />
+				<lib name="dbghelp.lib" unless="mingw" />
+				<lib name="version.lib" unless="mingw" />
+				<lib name="advapi32.lib" unless="mingw" />
+				<lib name="-lbcrypt" if="mingw" />
+				<lib name="-liphlpapi" if="mingw" />
+				<lib name="-luserenv" if="mingw" />
+				<lib name="-lpsapi" if="mingw" />
+				<lib name="-ldbghelp" if="mingw" />
+				<lib name="-lversion" if="mingw" />
+			</section>
+			<section if="macos">
+				<vflag name="-framework" value="Security" />
+			</section>
+			<section if="linux">
+				<lib name="-lm" />
+				<lib name="-ldl" />
+				<lib name="-lpthread" />
+			</section>
+		</section>
 
 		<section if="windows">
 			<lib name="comdlg32.lib" />

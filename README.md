@@ -64,6 +64,18 @@ haxelib git hxcpp https://github.com/ShadowEngineTeam/libhxcpp
 haxelib git hxwebview https://github.com/ShadowEngineTeam/hxwebview
 ```
 
+## Haxe Inside Of The App
+With [libhaxe](https://github.com/ShadowEngineTeam/haxe) in `native/libhaxe`, mods are built without having Haxe installed. Its CI makes an artifact called `libhaxe`, unpack it in there. The folders are named like the ones of lime's ndlls:
+
+```
+native/libhaxe/Linux64/libhaxe.a
+native/libhaxe/Windows64/haxe.lib (MSVC)
+native/libhaxe/Windows64/libhaxe.a (MinGW)
+native/libhaxe/MacArm64/libhaxe.a
+```
+
+It has to be built with the same version of Haxe, 4.3.7. Without the file for the platform, the installed Haxe is used.
+
 Then just run the build commad:
 ## Windows
 
@@ -71,7 +83,7 @@ Then just run the build commad:
 haxe build-win-x64.hxml
 ```
 
-The exe will be found in `./export/win/ShadowCode.exe`. Haxe has to be installed too
+The exe will be found in `./export/win/ShadowCode.exe`. Haxe has to be installed too, unless it was built with libhaxe
 
 The engine starts it with the project, the folder of the mod to build into, and the `cppia.zip` that comes with the engine. To start it yourself, pass them:
 

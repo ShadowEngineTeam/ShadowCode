@@ -3,6 +3,7 @@
 --library hxwebview
 --dce full
 --macro macros.AssetsMacro.build()
+--macro macros.LibHaxeMacro.build()
 -D desktop
 -D HAXE_OUTPUT_FILE=ShadowCode
 -D HXCPP_CPP17
