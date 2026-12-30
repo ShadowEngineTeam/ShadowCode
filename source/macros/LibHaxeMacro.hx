@@ -28,8 +28,17 @@ class LibHaxeMacro
 	public static function build():Void
 	{
 		final library:String = getLibrary();
-		if (Context.defined('display') || !FileSystem.exists(library))
+		if (Context.defined('display'))
 			return;
+
+		if (!FileSystem.exists(library))
+		{
+			// Phones can't have Haxe installed
+			if (Context.defined('mobile'))
+				Context.fatalError('$library is missing, see "Haxe Inside Of The App" in README.md.', Context.currentPos());
+
+			return;
+		}
 
 		if (Context.definedValue('haxe') != VERSION)
 			Context.fatalError('libhaxe is Haxe $VERSION, build Shadow Code with the same version.', Context.currentPos());
@@ -54,11 +63,16 @@ class LibHaxeMacro
 	 */
 	static function getLibrary():String
 	{
+		if (Context.defined('android'))
+			return 'native/libhaxe/lib/Android/libhaxe-${Context.defined('HXCPP_ARMV7') ? 'v7' : '64'}.a';
+		if (Context.defined('ios'))
+			return 'native/libhaxe/lib/iPhone/libhaxe.${Context.defined('iphonesim') ? 'iphonesim' : 'iphoneos'}-arm64.a';
+
 		final system:String = Context.defined('windows') ? 'Windows' : Context.defined('mac') ? 'Mac' : 'Linux';
 		final arch:String = Context.defined('HXCPP_ARM64') ? 'Arm64' : Context.defined('HXCPP_ARMV7') ? 'Arm' : Context.defined('HXCPP_M32') ? '' : '64';
 		final file:String = system == 'Windows' && !Context.defined('mingw') ? 'haxe.lib' : 'libhaxe.a';
 
-		return 'native/libhaxe/$system$arch/$file';
+		return 'native/libhaxe/lib/$system$arch/$file';
 	}
 
 	static function add(entries:List<Entry>, folder:String, name:String):Void
