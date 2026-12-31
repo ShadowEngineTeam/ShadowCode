@@ -358,7 +358,7 @@
 			<lib name="-lole32" if="mingw" />
 		</section>
 
-		<section if="linux" unless="mobile">
+		<section if="linux">
 			<lib name="-lgio-2.0" />
 			<lib name="-lgobject-2.0" />
 			<lib name="-lglib-2.0" />
