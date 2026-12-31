@@ -1,0 +1,59 @@
+name: Release
+# Builds everything and publishes it. The version is the one in client/src/bridge/protocol.ts.
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@main
+
+      - name: Get Version
+        id: version
+        run: |
+          git submodule update --init --depth 1 client
+          VERSION=$(sed -n "s/^export const VERSION.*'\(.*\)';/\1/p" client/src/bridge/protocol.ts)
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::There is no version in client/src/bridge/protocol.ts"
+            exit 1
+          fi
+          # Now and not after building all of it
+          if gh release view "$VERSION" > /dev/null 2>&1; then
+            echo "::error::$VERSION is released already, change it in client/src/bridge/protocol.ts"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build
+    needs: version
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: read
+    secrets: inherit
+
+  release:
+    name: Release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Builds
+        uses: actions/download-artifact@main
+        with:
+          pattern: ShadowCode-*
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: gh release create "$VERSION" ShadowCode-* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes

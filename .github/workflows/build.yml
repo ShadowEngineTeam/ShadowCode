@@ -1,18 +1,11 @@
 name: Build
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: Version, like 1.0.0
-        required: true
-        type: string
-      release:
-        description: Publish it as a release
-        default: false
-        type: boolean
+  # From release.yml
+  workflow_call:
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   HAXE_VERSION: 4.3.7
@@ -20,7 +13,6 @@ env:
   NDK_TAG: "r30"
   NDK_VERSION: ""
   SDK_VERSION: "37.0.0"
-  VERSION: ${{ inputs.version }}
 
 jobs:
   desktop:
@@ -156,6 +148,9 @@ jobs:
         with:
           submodules: true
 
+      - name: Get Version
+        run: echo "VERSION=$(sed -n "s/^export const VERSION.*'\(.*\)';/\1/p" client/src/bridge/protocol.ts)" >> "$GITHUB_ENV"
+
       - name: Extract Keystore
         env:
           SE_KEYSTORE_FILE: ${{ secrets.SE_KEYSTORE_FILE }}
@@ -230,6 +225,9 @@ jobs:
         with:
           submodules: true
 
+      - name: Get Version
+        run: echo "VERSION=$(sed -n "s/^export const VERSION.*'\(.*\)';/\1/p" client/src/bridge/protocol.ts)" >> "$GITHUB_ENV"
+
       - name: Setup Haxe
         uses: ShadowEngineTeam/setup-haxe@main
         with:
@@ -261,20 +259,3 @@ jobs:
           name: ShadowCode-iOS
           path: ShadowCode-iOS.ipa
           if-no-files-found: error
-
-  release:
-    name: Release
-    if: ${{ inputs.release }}
-    needs: [desktop, android, ios]
-    runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - name: Download Builds
-        uses: actions/download-artifact@main
-        with:
-          pattern: ShadowCode-*
-          merge-multiple: true
-
-      - name: Publish Release
-        run: gh release create "$VERSION" ShadowCode-* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
