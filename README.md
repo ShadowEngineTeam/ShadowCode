@@ -149,4 +149,6 @@ The output would be at `./export/mac/ShadowCode`.
 `build-mac-x64.hxml` is available for intel macs
 
 # Extensions
-Extensions for VS Code come from [Open VSX](https://open-vsx.org), or from a `.vsix` file. There's no nodejs, but `client/src/node` has most of what extensions need from it. They can also start their own files, like a language server. Other programs (git, python...), `.node` files, servers and connections other than http(s) don't work. The ones for Haxe can't be installed, `client/src/workbench/defaults.ts` has the list.
+Source Control is the Git extension of VS Code with [libgit2](https://libgit2.org), so nobody has to install git and it works on phones. `native/git` answers the commands that the extension uses, `npm run git` in `client` updates the extension. GitHub gets the account of the editor, SSH addresses of it are used over https. Hooks, signed commits, SSH keys and Git LFS need a real git on a computer: set `git.path` to it.
+
+Extensions for VS Code come from [Open VSX](https://open-vsx.org), or from a `.vsix` file. There's no nodejs, but `client/src/node` has most of what extensions need from it. They can also start their own files, like a language server. On computers they can start other programs too. `.node` files, servers and connections other than http(s) don't work. The ones for Haxe can't be installed, `client/src/workbench/defaults.ts` has the list.

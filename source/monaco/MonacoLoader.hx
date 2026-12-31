@@ -12,6 +12,7 @@ import languageServer.HaxeRunner;
 import haxe.io.Path;
 import scripts.ScriptChecker;
 import project.ExtensionFiles;
+import project.Programs;
 import project.Project;
 import utils.GitHubLogin;
 import utils.SingleInstance;
@@ -20,7 +21,6 @@ import utils.Util;
 import webview.WebView;
 import window.FileDialogs;
 import window.Terminals;
-import project.Programs;
 import window.WindowFrame;
 #end
 import haxe.atomic.AtomicBool;
@@ -195,6 +195,7 @@ class MonacoLoader
 		ScriptChecker.registerHandlers();
 		HaxeRunner.registerHandlers(project.folder);
 		project.registerHandlers();
+		Programs.registerHandlers();
 		#if mobile
 		Bridge.register('window.state', (_, _) -> {customFrame: false, maximized: false});
 		Bridge.register('window.focus', (_, _) -> {focused: false});
@@ -212,7 +213,6 @@ class MonacoLoader
 		Bridge.register('project.choose', (_, _) -> chooseFolder());
 		GitHubLogin.registerHandlers();
 		Terminals.registerHandlers();
-		Programs.registerHandlers();
 		Bridge.register('project.close', (_, _) -> open('', null));
 		#end
 	}

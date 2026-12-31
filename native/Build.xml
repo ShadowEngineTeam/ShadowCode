@@ -2,6 +2,7 @@
 	<pragma once="true" />
 
 	<set name="EFSW_DIR" value="${this_dir}/efsw" />
+	<set name="GIT_DIR" value="${this_dir}/libgit2" />
 	<set name="LUAU_DIR" value="${haxelib:hxluau}/project/lib/luau" />
 	<set name="TINYFD_DIR" value="${this_dir}/tinyfiledialogs" />
 	<set name="TERMINAL_DIR" value="${this_dir}/terminal" />
@@ -71,6 +72,258 @@
 		<file name="${this_dir}/BigStack.cpp" />
 	</files>
 
+	<!-- Without what we don't use: other logins, SSH and TLS -->
+	<files id="git">
+		<compilerflag value="-I${this_dir}/git" />
+		<compilerflag value="-I${GIT_DIR}/include" />
+		<compilerflag value="-I${GIT_DIR}/src/libgit2" />
+		<compilerflag value="-I${GIT_DIR}/src/util" />
+		<compilerflag value="-I${GIT_DIR}/deps/xdiff" />
+		<compilerflag value="-I${GIT_DIR}/deps/zlib" />
+		<compilerflag value="-I${GIT_DIR}/deps/pcre2" if="windows" />
+		<compilerflag value="-DPCRE2_CODE_UNIT_WIDTH=8" if="windows" />
+		<compilerflag value="-DPCRE2_STATIC" if="windows" />
+		<compilerflag value="-DWIN32" if="windows" />
+		<compilerflag value="-w" />
+		<compilerflag value="-D_GNU_SOURCE" />
+		<compilerflag value="-DHAVE_UNISTD_H" unless="windows" />
+		<compilerflag value="-DNO_VIZ" />
+		<compilerflag value="-DSTDC" />
+		<compilerflag value="-DNO_GZIP" />
+		<file name="${GIT_DIR}/deps/xdiff/xdiffi.c" />
+		<file name="${GIT_DIR}/deps/xdiff/xemit.c" />
+		<file name="${GIT_DIR}/deps/xdiff/xhistogram.c" />
+		<file name="${GIT_DIR}/deps/xdiff/xmerge.c" />
+		<file name="${GIT_DIR}/deps/xdiff/xpatience.c" />
+		<file name="${GIT_DIR}/deps/xdiff/xprepare.c" />
+		<file name="${GIT_DIR}/deps/xdiff/xutils.c" />
+		<file name="${GIT_DIR}/deps/zlib/adler32.c" />
+		<file name="${GIT_DIR}/deps/zlib/crc32.c" />
+		<file name="${GIT_DIR}/deps/zlib/deflate.c" />
+		<file name="${GIT_DIR}/deps/zlib/infback.c" />
+		<file name="${GIT_DIR}/deps/zlib/inffast.c" />
+		<file name="${GIT_DIR}/deps/zlib/inflate.c" />
+		<file name="${GIT_DIR}/deps/zlib/inftrees.c" />
+		<file name="${GIT_DIR}/deps/zlib/trees.c" />
+		<file name="${GIT_DIR}/deps/zlib/zutil.c" />
+		<file name="${GIT_DIR}/src/libgit2/annotated_commit.c" />
+		<file name="${GIT_DIR}/src/libgit2/apply.c" />
+		<file name="${GIT_DIR}/src/libgit2/attr.c" />
+		<file name="${GIT_DIR}/src/libgit2/attr_file.c" />
+		<file name="${GIT_DIR}/src/libgit2/attrcache.c" />
+		<file name="${GIT_DIR}/src/libgit2/blame.c" />
+		<file name="${GIT_DIR}/src/libgit2/blame_git.c" />
+		<file name="${GIT_DIR}/src/libgit2/blob.c" />
+		<file name="${GIT_DIR}/src/libgit2/branch.c" />
+		<file name="${GIT_DIR}/src/libgit2/buf.c" />
+		<file name="${GIT_DIR}/src/libgit2/cache.c" />
+		<file name="${GIT_DIR}/src/libgit2/checkout.c" />
+		<file name="${GIT_DIR}/src/libgit2/cherrypick.c" />
+		<file name="${GIT_DIR}/src/libgit2/clone.c" />
+		<file name="${GIT_DIR}/src/libgit2/commit.c" />
+		<file name="${GIT_DIR}/src/libgit2/commit_graph.c" />
+		<file name="${GIT_DIR}/src/libgit2/commit_list.c" />
+		<file name="${GIT_DIR}/src/libgit2/config.c" />
+		<file name="${GIT_DIR}/src/libgit2/config_cache.c" />
+		<file name="${GIT_DIR}/src/libgit2/config_file.c" />
+		<file name="${GIT_DIR}/src/libgit2/config_list.c" />
+		<file name="${GIT_DIR}/src/libgit2/config_mem.c" />
+		<file name="${GIT_DIR}/src/libgit2/config_parse.c" />
+		<file name="${GIT_DIR}/src/libgit2/config_snapshot.c" />
+		<file name="${GIT_DIR}/src/libgit2/crlf.c" />
+		<file name="${GIT_DIR}/src/libgit2/delta.c" />
+		<file name="${GIT_DIR}/src/libgit2/describe.c" />
+		<file name="${GIT_DIR}/src/libgit2/diff.c" />
+		<file name="${GIT_DIR}/src/libgit2/diff_driver.c" />
+		<file name="${GIT_DIR}/src/libgit2/diff_file.c" />
+		<file name="${GIT_DIR}/src/libgit2/diff_generate.c" />
+		<file name="${GIT_DIR}/src/libgit2/diff_parse.c" />
+		<file name="${GIT_DIR}/src/libgit2/diff_print.c" />
+		<file name="${GIT_DIR}/src/libgit2/diff_stats.c" />
+		<file name="${GIT_DIR}/src/libgit2/diff_tform.c" />
+		<file name="${GIT_DIR}/src/libgit2/diff_xdiff.c" />
+		<file name="${GIT_DIR}/src/libgit2/email.c" />
+		<file name="${GIT_DIR}/src/libgit2/fetch.c" />
+		<file name="${GIT_DIR}/src/libgit2/fetchhead.c" />
+		<file name="${GIT_DIR}/src/libgit2/filter.c" />
+		<file name="${GIT_DIR}/src/libgit2/grafts.c" />
+		<file name="${GIT_DIR}/src/libgit2/graph.c" />
+		<file name="${GIT_DIR}/src/libgit2/hashsig.c" />
+		<file name="${GIT_DIR}/src/libgit2/ident.c" />
+		<file name="${GIT_DIR}/src/libgit2/ignore.c" />
+		<file name="${GIT_DIR}/src/libgit2/index.c" />
+		<file name="${GIT_DIR}/src/libgit2/index_map.c" />
+		<file name="${GIT_DIR}/src/libgit2/indexer.c" />
+		<file name="${GIT_DIR}/src/libgit2/iterator.c" />
+		<file name="${GIT_DIR}/src/libgit2/libgit2.c" />
+		<file name="${GIT_DIR}/src/libgit2/mailmap.c" />
+		<file name="${GIT_DIR}/src/libgit2/merge.c" />
+		<file name="${GIT_DIR}/src/libgit2/merge_driver.c" />
+		<file name="${GIT_DIR}/src/libgit2/merge_file.c" />
+		<file name="${GIT_DIR}/src/libgit2/message.c" />
+		<file name="${GIT_DIR}/src/libgit2/midx.c" />
+		<file name="${GIT_DIR}/src/libgit2/mwindow.c" />
+		<file name="${GIT_DIR}/src/libgit2/notes.c" />
+		<file name="${GIT_DIR}/src/libgit2/object.c" />
+		<file name="${GIT_DIR}/src/libgit2/object_api.c" />
+		<file name="${GIT_DIR}/src/libgit2/odb.c" />
+		<file name="${GIT_DIR}/src/libgit2/odb_loose.c" />
+		<file name="${GIT_DIR}/src/libgit2/odb_mempack.c" />
+		<file name="${GIT_DIR}/src/libgit2/odb_pack.c" />
+		<file name="${GIT_DIR}/src/libgit2/oid.c" />
+		<file name="${GIT_DIR}/src/libgit2/oidarray.c" />
+		<file name="${GIT_DIR}/src/libgit2/pack-objects.c" />
+		<file name="${GIT_DIR}/src/libgit2/pack.c" />
+		<file name="${GIT_DIR}/src/libgit2/parse.c" />
+		<file name="${GIT_DIR}/src/libgit2/patch.c" />
+		<file name="${GIT_DIR}/src/libgit2/patch_generate.c" />
+		<file name="${GIT_DIR}/src/libgit2/patch_parse.c" />
+		<file name="${GIT_DIR}/src/libgit2/path.c" />
+		<file name="${GIT_DIR}/src/libgit2/pathspec.c" />
+		<file name="${GIT_DIR}/src/libgit2/proxy.c" />
+		<file name="${GIT_DIR}/src/libgit2/push.c" />
+		<file name="${GIT_DIR}/src/libgit2/reader.c" />
+		<file name="${GIT_DIR}/src/libgit2/rebase.c" />
+		<file name="${GIT_DIR}/src/libgit2/refdb.c" />
+		<file name="${GIT_DIR}/src/libgit2/refdb_fs.c" />
+		<file name="${GIT_DIR}/src/libgit2/reflog.c" />
+		<file name="${GIT_DIR}/src/libgit2/refs.c" />
+		<file name="${GIT_DIR}/src/libgit2/refspec.c" />
+		<file name="${GIT_DIR}/src/libgit2/remote.c" />
+		<file name="${GIT_DIR}/src/libgit2/repository.c" />
+		<file name="${GIT_DIR}/src/libgit2/reset.c" />
+		<file name="${GIT_DIR}/src/libgit2/revert.c" />
+		<file name="${GIT_DIR}/src/libgit2/revparse.c" />
+		<file name="${GIT_DIR}/src/libgit2/revwalk.c" />
+		<file name="${GIT_DIR}/src/libgit2/settings.c" />
+		<file name="${GIT_DIR}/src/libgit2/signature.c" />
+		<file name="${GIT_DIR}/src/libgit2/stash.c" />
+		<file name="${GIT_DIR}/src/libgit2/status.c" />
+		<file name="${GIT_DIR}/src/libgit2/strarray.c" />
+		<file name="${GIT_DIR}/src/libgit2/streams/registry.c" />
+		<file name="${GIT_DIR}/src/libgit2/streams/socket.c" />
+		<file name="${GIT_DIR}/src/libgit2/streams/tls.c" />
+		<file name="${GIT_DIR}/src/libgit2/submodule.c" />
+		<file name="${GIT_DIR}/src/libgit2/sysdir.c" />
+		<file name="${GIT_DIR}/src/libgit2/tag.c" />
+		<file name="${GIT_DIR}/src/libgit2/trace.c" />
+		<file name="${GIT_DIR}/src/libgit2/trailer.c" />
+		<file name="${GIT_DIR}/src/libgit2/transaction.c" />
+		<file name="${GIT_DIR}/src/libgit2/transport.c" />
+		<file name="${GIT_DIR}/src/libgit2/transports/credential.c" />
+		<file name="${GIT_DIR}/src/libgit2/transports/credential_helpers.c" />
+		<file name="${GIT_DIR}/src/libgit2/transports/git.c" />
+		<file name="${GIT_DIR}/src/libgit2/transports/local.c" />
+		<file name="${GIT_DIR}/src/libgit2/transports/smart.c" />
+		<file name="${GIT_DIR}/src/libgit2/transports/smart_pkt.c" />
+		<file name="${GIT_DIR}/src/libgit2/transports/smart_protocol.c" />
+		<file name="${GIT_DIR}/src/libgit2/transports/ssh.c" />
+		<file name="${GIT_DIR}/src/libgit2/tree-cache.c" />
+		<file name="${GIT_DIR}/src/libgit2/tree.c" />
+		<file name="${GIT_DIR}/src/libgit2/worktree.c" />
+		<file name="${GIT_DIR}/src/util/alloc.c" />
+		<file name="${GIT_DIR}/src/util/allocators/debugalloc.c" />
+		<file name="${GIT_DIR}/src/util/allocators/failalloc.c" />
+		<file name="${GIT_DIR}/src/util/allocators/stdalloc.c" />
+		<file name="${GIT_DIR}/src/util/allocators/win32_leakcheck.c" />
+		<file name="${GIT_DIR}/src/util/date.c" />
+		<file name="${GIT_DIR}/src/util/errors.c" />
+		<file name="${GIT_DIR}/src/util/filebuf.c" />
+		<file name="${GIT_DIR}/src/util/fs_path.c" />
+		<file name="${GIT_DIR}/src/util/futils.c" />
+		<file name="${GIT_DIR}/src/util/hash.c" />
+		<file name="${GIT_DIR}/src/util/hash/builtin.c" />
+		<file name="${GIT_DIR}/src/util/hash/collisiondetect.c" />
+		<file name="${GIT_DIR}/src/util/hash/rfc6234/sha224-256.c" />
+		<file name="${GIT_DIR}/src/util/hash/sha1dc/sha1.c" />
+		<file name="${GIT_DIR}/src/util/hash/sha1dc/ubc_check.c" />
+		<file name="${GIT_DIR}/src/util/net.c" />
+		<file name="${GIT_DIR}/src/util/pool.c" />
+		<file name="${GIT_DIR}/src/util/posix.c" />
+		<file name="${GIT_DIR}/src/util/pqueue.c" />
+		<file name="${GIT_DIR}/src/util/rand.c" />
+		<file name="${GIT_DIR}/src/util/regexp.c" />
+		<file name="${GIT_DIR}/src/util/runtime.c" />
+		<file name="${GIT_DIR}/src/util/sortedcache.c" />
+		<file name="${GIT_DIR}/src/util/str.c" />
+		<file name="${GIT_DIR}/src/util/strlist.c" />
+		<file name="${GIT_DIR}/src/util/thread.c" />
+		<file name="${GIT_DIR}/src/util/tsort.c" />
+		<file name="${GIT_DIR}/src/util/unix/map.c" unless="windows" />
+		<file name="${GIT_DIR}/src/util/unix/realpath.c" unless="windows" />
+		<file name="${GIT_DIR}/src/util/utf8.c" />
+		<file name="${GIT_DIR}/src/util/util.c" />
+		<file name="${GIT_DIR}/src/util/varint.c" />
+		<file name="${GIT_DIR}/src/util/vector.c" />
+		<file name="${GIT_DIR}/src/util/wildmatch.c" />
+		<file name="${GIT_DIR}/src/util/zstream.c" />
+		<file name="${GIT_DIR}/src/util/win32/dir.c" if="windows" />
+		<file name="${GIT_DIR}/src/util/win32/error.c" if="windows" />
+		<file name="${GIT_DIR}/src/util/win32/map.c" if="windows" />
+		<file name="${GIT_DIR}/src/util/win32/path_w32.c" if="windows" />
+		<file name="${GIT_DIR}/src/util/win32/posix_w32.c" if="windows" />
+		<file name="${GIT_DIR}/src/util/win32/precompiled.c" if="windows" />
+		<file name="${GIT_DIR}/src/util/win32/thread.c" if="windows" />
+		<file name="${GIT_DIR}/src/util/win32/utf-conv.c" if="windows" />
+		<file name="${GIT_DIR}/src/util/win32/w32_buffer.c" if="windows" />
+		<file name="${GIT_DIR}/src/util/win32/w32_leakcheck.c" if="windows" />
+		<file name="${GIT_DIR}/src/util/win32/w32_util.c" if="windows" />
+	</files>
+
+	<!-- The other systems have their own regular expressions. Apart from libgit2, that has a config.h too -->
+	<files id="git_regex">
+		<compilerflag value="-I${this_dir}/git/pcre2" />
+		<compilerflag value="-I${GIT_DIR}/deps/pcre2" />
+		<compilerflag value="-DHAVE_CONFIG_H" />
+		<compilerflag value="-DPCRE2_CODE_UNIT_WIDTH=8" />
+		<compilerflag value="-DPCRE2_STATIC" />
+		<compilerflag value="-w" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_auto_possess.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_chartables.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_chkdint.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_compile.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_compile_cgroup.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_compile_class.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_config.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_context.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_convert.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_dfa_match.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_error.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_extuni.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_find_bracket.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_maketables.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_match.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_match_data.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_match_next.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_newline.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_ord2utf.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_pattern_info.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_script_run.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_serialize.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_string_utils.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_study.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_substitute.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_substring.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_tables.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_ucd.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_valid_utf.c" />
+		<file name="${GIT_DIR}/deps/pcre2/pcre2_xclass.c" />
+	</files>
+
+	<files id="git_commands">
+		<compilerflag value="-std=c++17" unless="windows" />
+		<compilerflag value="-std:c++17" if="windows" unless="mingw" />
+		<compilerflag value="-std=c++17" if="mingw" />
+		<compilerflag value="-EHsc" if="windows" unless="mingw" />
+		<compilerflag value="-I${GIT_DIR}/include" />
+		<file name="${this_dir}/git/GitChanging.cpp" />
+		<file name="${this_dir}/git/GitCommands.cpp" />
+		<file name="${this_dir}/git/GitHttp.cpp" />
+		<file name="${this_dir}/git/GitReading.cpp" />
+		<file name="${this_dir}/git/GitRemotes.cpp" />
+		<file name="${this_dir}/git/GitHttpAndroid.cpp" if="android" />
+	</files>
+
 	<files id="libhaxe">
 		<compilerflag value="-std=c++17" unless="windows" />
 		<file name="${this_dir}/libhaxe/HaxeThread.cpp" />
@@ -82,6 +335,7 @@
 		<compilerflag value="-I${TINYFD_DIR}" />
 		<compilerflag value="-I${TRASHCAN_DIR}" />
 		<compilerflag value="-I${TERMINAL_DIR}" />
+		<compilerflag value="-I${this_dir}/git" />
 		<compilerflag value="-DWIN32" if="windows" />
 	</files>
 
@@ -92,6 +346,18 @@
 	<target id="haxe">
 		<files id="native_libs" />
 		<files id="luau" />
+		<files id="git" />
+		<files id="git_regex" if="windows" />
+		<files id="git_commands" />
+
+		<section if="windows">
+			<lib name="secur32.lib" unless="mingw" />
+			<lib name="rpcrt4.lib" unless="mingw" />
+			<lib name="ole32.lib" unless="mingw" />
+			<lib name="-lsecur32" if="mingw" />
+			<lib name="-lrpcrt4" if="mingw" />
+			<lib name="-lole32" if="mingw" />
+		</section>
 
 		<section if="LIBHAXE">
 			<files id="libhaxe" />

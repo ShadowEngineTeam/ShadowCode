@@ -8,29 +8,16 @@ import cpp.vm.Gc;
 import haxe.SysTools;
 import haxe.io.Bytes;
 import haxe.io.BytesBuffer;
+#if !mobile
 import native.Program;
+#end
 import sys.thread.Lock;
 import sys.thread.Mutex;
 import sys.thread.Thread;
-
-typedef ProgramStart =
-{
-	var id:Int;
-	var program:String;
-	var args:Array<String>;
-	var folder:String;
-	/**
-	 * NAME=value
-	 */
-	var environment:Array<String>;
-	/**
-	 * Whether `program` is a line for the shell.
-	 */
-	var isShell:Bool;
-}
+import utils.Pointers;
 
 /**
- * Lets extensions start programs like git, for computers.
+ * Lets extensions start programs. Phones only have our own git.
  */
 class Programs
 {
@@ -41,6 +28,7 @@ class Programs
 
 	public static function registerHandlers():Void
 	{
+		Git.registerHandlers();
 		// Asked for once by each page, nothing uses the ones from before then
 		Bridge.register('program.environment', (_, _) ->
 		{
@@ -48,17 +36,59 @@ class Programs
 
 			return [for (name => value in Sys.environment()) if (!StringTools.startsWith(name, 'SHADOW_CODE')) name => value];
 		});
-		Bridge.register('program.start', (params, _) -> {pid: start(params, (stream, data) -> Bridge.emit('program.output', {id: params.id, stream: stream}, data), (code) -> Bridge.emit('program.exit', {id: params.id, code: code}))});
-		Bridge.register('program.run', (params, body) -> run(params, body));
-		Bridge.register('program.write', (params, body) -> write(params.id, body));
+		Bridge.register('program.start', (params, _) ->
+		{
+			if (Git.isGit(params))
+			{
+				Git.start(params);
+
+				return {pid: 1};
+			}
+
+			return {pid: start(params, (stream, data) -> Bridge.emit('program.output', {id: params.id, stream: stream}, data), (code) -> Bridge.emit('program.exit', {id: params.id, code: code}))};
+		});
+		Bridge.register('program.run', (params, body) ->
+		{
+			if (!Git.isGit(params))
+				return run(params, body);
+
+			final result = Git.run(params, body ?? Bytes.alloc(0));
+
+			return {code: result.code, output: result.output.toString(), errors: result.errors.toString()};
+		});
+		Bridge.register('program.write', (params, body) ->
+		{
+			if (!Git.write(params.id, body))
+				write(params.id, body);
+
+			return null;
+		});
 		Bridge.register('program.stop', (params, _) ->
 		{
+			Git.stop(params.id);
+			#if !mobile
 			Program.stop(params.id);
+			#end
 
 			return null;
 		});
 	}
 
+	#if mobile
+	static function start(params:ProgramStart, _:Dynamic, _:Dynamic):Int
+	{
+		throw new BridgeError('NotFound', 'Phones can not run ${params.program}');
+	}
+
+	static function run(params:ProgramStart, _:Dynamic):Dynamic
+	{
+		throw new BridgeError('NotFound', 'Phones can not run ${params.program}');
+	}
+
+	static function write(_:Int, _:Dynamic):Void {}
+
+	static function stopAll():Void {}
+	#else
 	public static function stopAll():Void
 	{
 		mutex.acquire();
@@ -99,8 +129,8 @@ class Programs
 		#else
 		final command:Array<String> = params.isShell ? ['/bin/sh', '-c', program] : [program].concat(params.args);
 		#end
-		final commandCopy:RawPointer<Char> = join(command);
-		final environmentCopy:RawPointer<Char> = join(params.environment);
+		final commandCopy:RawPointer<Char> = Pointers.fromTexts(command);
+		final environmentCopy:RawPointer<Char> = Pointers.fromTexts(params.environment);
 		final pid:Int = Program.start(id, commandCopy, folder, environmentCopy);
 		untyped __cpp__('free({0}); free({1})', commandCopy, environmentCopy);
 		if (pid == 0)
@@ -135,16 +165,14 @@ class Programs
 	/**
 	 * @param data Nothing when it was the last one.
 	 */
-	static function write(id:Int, data:Null<Bytes>):Dynamic
+	static function write(id:Int, data:Null<Bytes>):Void
 	{
 		final length:Int = data == null ? 0 : data.length;
-		final copy:RawPointer<Char> = toPointer(data ?? Bytes.alloc(0));
+		final copy:RawPointer<Char> = Pointers.fromBytes(data ?? Bytes.alloc(0));
 		Gc.enterGCFreeZone();
 		Program.write(id, copy, length);
 		Gc.exitGCFreeZone();
 		untyped __cpp__('free({0})', copy);
-
-		return null;
 	}
 
 	static function read(id:Int, stream:Int, onData:(data:Bytes) -> Void):Void
@@ -164,29 +192,5 @@ class Programs
 		}
 		untyped __cpp__('free({0})', buffer);
 	}
-
-	static function join(texts:Array<String>):RawPointer<Char>
-	{
-		final all:BytesBuffer = new BytesBuffer();
-		for (text in texts)
-		{
-			all.addString(text);
-			all.addByte(0);
-		}
-		all.addByte(0);
-
-		return toPointer(all.getBytes());
-	}
-
-	/**
-	 * The memory of Haxe can be moved while native code waits.
-	 */
-	static function toPointer(data:Bytes):RawPointer<Char>
-	{
-		final copy:RawPointer<Char> = untyped __cpp__('(char *)malloc({0} + 1)', data.length);
-		if (data.length > 0)
-			untyped __cpp__('memcpy({0}, {1}->getBase(), {2})', copy, data.getData(), data.length);
-
-		return copy;
-	}
+	#end
 }

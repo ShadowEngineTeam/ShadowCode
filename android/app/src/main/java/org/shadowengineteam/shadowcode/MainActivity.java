@@ -346,6 +346,7 @@ public class MainActivity extends Activity
 			new Thread(null, () ->
 			{
 				System.loadLibrary("ShadowCode");
+				GitHttp.prepare();
 				HXCPP.main();
 			}, "Shadow Code", STACK_SIZE).start();
 		}

@@ -10,3 +10,6 @@
 [submodule "native/libtrashcan"]
 	path = native/libtrashcan
 	url = https://github.com/robertguetzkow/libtrashcan
+[submodule "native/libgit2"]
+	path = native/libgit2
+	url = https://github.com/libgit2/libgit2

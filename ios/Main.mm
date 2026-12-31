@@ -5,6 +5,8 @@
 #import <objc/runtime.h>
 #include <pthread.h>
 
+#include "../native/git/GitHttp.h"
+
 extern "C" const char *hxRunLibrary();
 extern "C" void hxcpp_set_top_of_stack();
 
@@ -21,8 +23,45 @@ static const NSUInteger MAX_FOLDERS = 8;
 static NSString *const PAGE_INTERFACE = @"window.shadowCodeApp = Object.fromEntries(['setKeyboard', 'getClipboard', 'setClipboard', 'setBarColor', 'getRoot', 'getLast', 'remember', 'choose', 'saveAs', 'login']"
 	".map((name) => [name, (...args) => prompt('shadowCodeApp', JSON.stringify([name, ...args]))]));";
 
+/**
+ * The internet for Git, waits for the answer.
+ */
+static GitAnswer requestForGit(const std::string &url, const std::string &type, const std::string &body, const std::string &token)
+{
+	@autoreleasepool
+	{
+		NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@(url.c_str())]];
+		request.timeoutInterval = 120;
+		request.cachePolicy = NSURLRequestReloadIgnoringLocalCacheData;
+		[request setValue:@"git/2.43.0 (Shadow Code)" forHTTPHeaderField:@"User-Agent"];
+		if (!token.empty())
+			[request setValue:[@"Basic " stringByAppendingString:[[[@"x-access-token:" stringByAppendingString:@(token.c_str())] dataUsingEncoding:NSUTF8StringEncoding] base64EncodedStringWithOptions:0]] forHTTPHeaderField:@"Authorization"];
+		if (!type.empty())
+		{
+			request.HTTPMethod = @"POST";
+			request.HTTPBody = [NSData dataWithBytes:body.data() length:body.size()];
+			[request setValue:@(type.c_str()) forHTTPHeaderField:@"Content-Type"];
+		}
+
+		__block GitAnswer answer;
+		dispatch_semaphore_t done = dispatch_semaphore_create(0);
+		[[NSURLSession.sharedSession dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+			if (error == nil)
+			{
+				answer.status = static_cast<int>(((NSHTTPURLResponse *)response).statusCode);
+				answer.body.assign(static_cast<const char *>(data.bytes), data.length);
+			}
+			dispatch_semaphore_signal(done);
+		}] resume];
+		dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
+
+		return answer;
+	}
+}
+
 static void *runHaxe(void *)
 {
+	gitRequest = requestForGit;
 	hxcpp_set_top_of_stack();
 	const char *error = hxRunLibrary();
 	if (error != nullptr)
