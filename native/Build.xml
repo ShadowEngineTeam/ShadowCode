@@ -45,6 +45,7 @@
 		<file name="${TINYFD_DIR}/tinyfiledialogs.c" unless="mobile" />
 		<file name="${TRASHCAN_DIR}/trashcan.c" unless="mobile" />
 		<file name="${TERMINAL_DIR}/Terminal.cpp" unless="mobile" />
+		<file name="${TERMINAL_DIR}/Program.cpp" unless="mobile" />
 	</files>
 
 	<!-- Only what reads Lua, nothing that runs it -->

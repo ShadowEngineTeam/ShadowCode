@@ -161,6 +161,7 @@ class MonacoServer
 			if (!exists(absolutePath))
 			{
 				sendError(client);
+				client.close();
 				return;
 			}
 
@@ -170,6 +171,7 @@ class MonacoServer
 			if (data == null)
 			{
 				sendError(client);
+				client.close();
 				return;
 			}
 
@@ -253,7 +255,7 @@ class MonacoServer
 
 	private static function sendError(client:Socket):Void
 	{
-		var response = "HTTP/1.1 404 Not Found\r\n\r\n404";
+		var response = "HTTP/1.1 404 Not Found\r\nContent-Length: 3\r\nConnection: close\r\n\r\n404";
 		client.output.writeString(response);
 	}
 

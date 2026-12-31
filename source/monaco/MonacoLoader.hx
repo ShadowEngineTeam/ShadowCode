@@ -20,6 +20,7 @@ import utils.Util;
 import webview.WebView;
 import window.FileDialogs;
 import window.Terminals;
+import project.Programs;
 import window.WindowFrame;
 #end
 import haxe.atomic.AtomicBool;
@@ -143,6 +144,7 @@ class MonacoLoader
 		HaxeRunner.stop();
 		#if !mobile
 		Terminals.stopAll();
+		Programs.stopAll();
 		#end
 		SingleInstance.unregister();
 		registerHandlers(project);
@@ -210,6 +212,7 @@ class MonacoLoader
 		Bridge.register('project.choose', (_, _) -> chooseFolder());
 		GitHubLogin.registerHandlers();
 		Terminals.registerHandlers();
+		Programs.registerHandlers();
 		Bridge.register('project.close', (_, _) -> open('', null));
 		#end
 	}
@@ -223,6 +226,7 @@ class MonacoLoader
 		HaxeRunner.stop();
 		#if !mobile
 		Terminals.stopAll();
+		Programs.stopAll();
 		#end
 		SingleInstance.unregister();
 		MonacoServer.closeServer();

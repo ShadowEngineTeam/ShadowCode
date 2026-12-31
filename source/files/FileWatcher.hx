@@ -12,6 +12,8 @@ import sys.thread.Lock;
 import sys.thread.Mutex;
 import sys.thread.Thread;
 
+using StringTools;
+
 /**
  * Tells the client about files that changed inside of a folder.
  */
@@ -75,7 +77,7 @@ class FileWatcher
 
 	static function add(path:String, existedBefore:Bool):Void
 	{
-		if (path.split('/').contains('.git'))
+		if (isInternal(path.split('/')))
 			return;
 
 		mutex.acquire();
@@ -83,6 +85,16 @@ class FileWatcher
 			pending.set(path, existedBefore);
 		wakeUp();
 		mutex.release();
+	}
+
+	/**
+	 * Git changes a lot of files, the editor only needs to know when there's a new commit, branch or change to commit.
+	 */
+	static function isInternal(parts:Array<String>):Bool
+	{
+		final index:Int = parts.indexOf('.git');
+
+		return index >= 0 && (['objects', 'logs'].contains(parts[index + 1]) || parts[parts.length - 1].endsWith('.lock'));
 	}
 
 	static function sendChanges():Void
