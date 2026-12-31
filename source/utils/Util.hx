@@ -16,6 +16,8 @@ using StringTools;
 @:nullSafety
 #if windows
 @:cppInclude('WebView2.h')
+#else
+@:cppInclude('sys/stat.h')
 #end
 class Util
 {
@@ -113,6 +115,11 @@ class Util
 
 		final folder:String = Path.join([home, directory]);
 		FileSystem.createDirectory(folder);
+		#if !(windows || macro)
+		// It has logins
+		final path:ConstCharStar = folder;
+		untyped __cpp__('chmod({0}, 0700)', path);
+		#end
 
 		return folder;
 	}
