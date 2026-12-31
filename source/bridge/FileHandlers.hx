@@ -7,7 +7,8 @@ import cpp.ConstCharStar;
 import cpp.vm.Gc;
 import native.StdFilesystem;
 #if !mobile
-import native.Trashcan;
+import cpp.StdString;
+import native.Trash;
 #end
 import sys.FileSystem;
 import sys.io.File;
@@ -199,11 +200,11 @@ class FileHandlers
 		#else
 		final target:ConstCharStar = path;
 		Gc.enterGCFreeZone();
-		final status:Int = Trashcan.softDelete(target);
+		final problem:StdString = Trash.move(target);
 		Gc.exitGCFreeZone();
 
-		if (status != 0)
-			throw new BridgeError('NoPermissions', 'Could not move $path to the trash: ${Trashcan.statusMessage(status).toString()}');
+		if (problem.size() > 0)
+			throw new BridgeError('NoPermissions', 'Could not move $path to the trash: ${problem.toString()}');
 		#end
 	}
 
