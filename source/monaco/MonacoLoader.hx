@@ -13,6 +13,7 @@ import haxe.io.Path;
 import scripts.ScriptChecker;
 import project.ExtensionFiles;
 import project.Project;
+import utils.GitHubLogin;
 import utils.SingleInstance;
 import utils.Util;
 #if !mobile
@@ -172,6 +173,7 @@ class MonacoLoader
 		#else
 		WindowFrame.registerHandlers();
 		FileDialogs.registerHandlers();
+		GitHubLogin.registerHandlers();
 		#end
 	}
 

@@ -45,12 +45,15 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
@@ -65,6 +68,7 @@ public class MainActivity extends Activity
 	private static final int CHOOSE_FILES = 1;
 	private static final int CHOOSE_FILE = 2;
 	private static final int CHOOSE_FOLDER = 3;
+	private static final int LOGIN_TIMEOUT = 15000;
 	private static final long STACK_SIZE = 16 * 1024 * 1024;
 
 	/**
@@ -558,6 +562,47 @@ public class MainActivity extends Activity
 	}
 
 	/**
+	 * @return Null when GitHub wasn't reached.
+	 */
+	private static String postLogin(String path, String body)
+	{
+		HttpURLConnection connection = null;
+		try
+		{
+			connection = (HttpURLConnection) new URL("https://github.com/login/" + path).openConnection();
+			connection.setConnectTimeout(LOGIN_TIMEOUT);
+			connection.setReadTimeout(LOGIN_TIMEOUT);
+			connection.setDoOutput(true);
+			connection.setRequestProperty("Accept", "application/json");
+			connection.setRequestProperty("Content-Type", "application/json");
+			try (OutputStream output = connection.getOutputStream())
+			{
+				output.write(body.getBytes(StandardCharsets.UTF_8));
+			}
+
+			try (InputStream input = connection.getResponseCode() < 400 ? connection.getInputStream() : connection.getErrorStream())
+			{
+				ByteArrayOutputStream content = new ByteArrayOutputStream();
+				byte[] buffer = new byte[4096];
+				int length;
+				while (input != null && (length = input.read(buffer)) > 0)
+					content.write(buffer, 0, length);
+
+				return content.toString("UTF-8");
+			}
+		}
+		catch (IOException exception)
+		{
+			return null;
+		}
+		finally
+		{
+			if (connection != null)
+				connection.disconnect();
+		}
+	}
+
+	/**
 	 * What the page can use, see client/src/mobile/app.ts. It's only ever our own page.
 	 */
 	private class PageInterface
@@ -635,6 +680,20 @@ public class MainActivity extends Activity
 			if (!folder)
 				intent.addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
 			handler.post(() -> startActivityForResult(intent, folder ? CHOOSE_FOLDER : CHOOSE_FILE));
+		}
+
+		@JavascriptInterface
+		public void login(int id, String path, String body)
+		{
+			new Thread(() ->
+			{
+				String text = postLogin(path, body);
+				handler.post(() ->
+				{
+					if (webView != null)
+						webView.evaluateJavascript("window.shadowCodeLogin(" + id + ", " + (text == null ? "null" : JSONObject.quote(text)) + ")", null);
+				});
+			}).start();
 		}
 
 		@JavascriptInterface

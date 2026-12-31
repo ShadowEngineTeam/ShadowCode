@@ -18,7 +18,7 @@ static const NSUInteger MAX_FOLDERS = 8;
 /**
  * The page asks for these with `prompt`, the only thing it can wait for an answer from.
  */
-static NSString *const PAGE_INTERFACE = @"window.shadowCodeApp = Object.fromEntries(['setKeyboard', 'getClipboard', 'setClipboard', 'setBarColor', 'getRoot', 'getLast', 'remember', 'choose', 'saveAs']"
+static NSString *const PAGE_INTERFACE = @"window.shadowCodeApp = Object.fromEntries(['setKeyboard', 'getClipboard', 'setClipboard', 'setBarColor', 'getRoot', 'getLast', 'remember', 'choose', 'saveAs', 'login']"
 	".map((name) => [name, (...args) => prompt('shadowCodeApp', JSON.stringify([name, ...args]))]));";
 
 static void *runHaxe(void *)
@@ -448,7 +448,30 @@ static void hideKeyboardBar(WKWebView *webView)
 			[self saveAs:call[1]];
 		});
 	}
+	else if ([name isEqualToString:@"login"])
+	{
+		[self login:call[1] path:call[2] body:call[3]];
+	}
 	finish(result);
+}
+
+/**
+ * GitHub doesn't let pages use its login.
+ */
+- (void)login:(NSNumber *)number path:(NSString *)path body:(NSString *)body
+{
+	NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:[@"https://github.com/login/" stringByAppendingString:path]]];
+	request.HTTPMethod = @"POST";
+	request.HTTPBody = [body dataUsingEncoding:NSUTF8StringEncoding];
+	request.timeoutInterval = 15;
+	[request setValue:@"application/json" forHTTPHeaderField:@"Accept"];
+	[request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
+	[[NSURLSession.sharedSession dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+		NSString *text = data == nil || error != nil ? nil : [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+		dispatch_async(dispatch_get_main_queue(), ^{
+			[self->_webView callAsyncJavaScript:@"window.shadowCodeLogin(id, text)" arguments:@{@"id": number, @"text": text ?: NSNull.null} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:nil];
+		});
+	}] resume];
 }
 
 - (void)showBarColor:(NSString *)text
