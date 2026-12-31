@@ -3,6 +3,7 @@ package monaco;
 import bridge.Bridge;
 import sys.FileSystem;
 import bridge.BridgeError;
+import bridge.Documents;
 import bridge.FileHandlers;
 import files.FileWatcher;
 import haxe.macro.Compiler;
@@ -160,6 +161,7 @@ class MonacoLoader
 		#if mobile
 		Bridge.register('window.state', (_, _) -> {customFrame: false, maximized: false});
 		Bridge.register('window.focus', (_, _) -> {focused: false});
+		Documents.registerHandlers();
 		Bridge.register('fs.allow', (params, _) ->
 		{
 			FileHandlers.allow(params.path);

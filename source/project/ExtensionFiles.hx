@@ -16,7 +16,7 @@ import utils.Util;
 using StringTools;
 
 /**
- * Extensions that were installed from a file. The ones from the store are loaded from there.
+ * Extensions that were installed from a file. Also ones from the store that are for Node, the others are loaded from there.
  */
 @:nullSafety
 class ExtensionFiles

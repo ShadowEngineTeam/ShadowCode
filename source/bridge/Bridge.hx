@@ -9,6 +9,8 @@ import sys.net.Socket;
 import sys.thread.FixedThreadPool;
 import sys.thread.Mutex;
 
+using StringTools;
+
 /**
  * Answers a request from the editor. What it returns is sent back, either as JSON or `Bytes`.
  */
@@ -30,7 +32,7 @@ class Bridge
 	 */
 	public static inline final REQUEST_PATH:String = '/bridge/request';
 
-	public static inline final PROTOCOL_VERSION:Int = 11;
+	public static inline final PROTOCOL_VERSION:Int = 12;
 
 	static inline final WORKERS:Int = 4;
 
@@ -133,7 +135,7 @@ class Bridge
 			if (handler == null)
 				throw new BridgeError('UnknownMethod', 'Unknown method "$method"');
 
-			final result:Null<EitherType<{}, Bytes>> = handler(request.params, body);
+			final result:Null<EitherType<{}, Bytes>> = #if mobile method.startsWith('fs.') && Documents.isDocument(request.params) ? Documents.ask(method, request.params, body) : #end handler(request.params, body);
 			if (result != null && result is Bytes)
 				return Binary(pack({id: id}, result));
 
