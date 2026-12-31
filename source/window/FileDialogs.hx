@@ -55,6 +55,21 @@ class FileDialogs
 		return {path: file};
 	}
 
+	/**
+	 * For when it wasn't started by the game.
+	 */
+	public static function chooseFolder():Null<String>
+	{
+		final title:ConstCharStar = 'Choose the folder of a mod';
+		final start:ConstCharStar = '';
+
+		Gc.enterGCFreeZone();
+		final chosen:ConstCharStar = TinyFileDialogs.selectFolderDialog(title, start);
+		Gc.exitGCFreeZone();
+
+		return untyped __cpp__('{0} == nullptr', chosen) ? null : Path.normalize(chosen.toString());
+	}
+
 	static function show(save:Bool, path:String):Null<String>
 	{
 		final title:ConstCharStar = save ? 'Save As' : 'Open File';

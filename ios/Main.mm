@@ -300,7 +300,7 @@ static void hideKeyboardBar(WKWebView *webView)
 
 - (void)start
 {
-	[self showText:@"Starting Shadow Code"];
+	[self showText:@""];
 
 	NSString *status = [self.home stringByAppendingPathComponent:@"status"];
 	[NSFileManager.defaultManager removeItemAtPath:status error:nil];

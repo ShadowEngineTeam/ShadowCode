@@ -36,13 +36,24 @@ class MonacoLoader
 	public static inline final CLIENT_FOLDER:String = 'shadowcode';
 
 	#if mobile
+	static inline final PORT:Int = 47853;
+
 	/**
 	 * The app around it shows the page, it waits for the address in this file.
 	 */
 	public static function load(project:Project):Void
 	{
 		registerHandlers(project);
-		MonacoServer.startServer(CLIENT_FOLDER);
+		try
+		{
+			// The same on every start, the browser only remembers what it prepared for the same address
+			MonacoServer.startServer(CLIENT_FOLDER, PORT);
+		}
+		catch (e:Exception)
+		{
+			trace('Port $PORT is used by something else: ${e.message}');
+			MonacoServer.startServer(CLIENT_FOLDER);
+		}
 		SingleInstance.register(project);
 		running.store(true);
 		Util.tellApp('url', getClientUrl());

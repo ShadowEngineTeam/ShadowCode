@@ -7,6 +7,9 @@ import monaco.MonacoLoader;
 import project.Project;
 import utils.SingleInstance;
 import sys.FileSystem;
+#if !mobile
+import window.FileDialogs;
+#end
 
 using StringTools;
 
@@ -26,12 +29,9 @@ class Main
 
 	private static function loadMonaco():Void
 	{
-		final folder:Null<String> = getArgument(null) #if mobile ?? Project.getEmptyFolder() #end;
+		final folder:Null<String> = getArgument(null) ?? #if mobile Project.getEmptyFolder() #else FileDialogs.chooseFolder() #end;
 		if (folder == null)
-		{
-			Util.showError('Shadow Code', 'No project path was provided.');
 			return;
-		}
 
 		if (!Util.isDirectory(folder))
 		{
@@ -45,7 +45,7 @@ class Main
 			return;
 		#end
 
-		final project:Project = new Project(folder, getArgument('--mod'), getArgument('--stubs'));
+		final project:Project = new Project(folder, getArgument('--mod'), getArgument('--stubs') #if !mobile ?? findStubs() #end);
 		try
 		{
 			project.open();
@@ -61,6 +61,18 @@ class Main
 		else
 			MonacoLoader.load(#if !mobile true, #end project);
 	}
+
+	#if !mobile
+	/**
+	 * Next to the program, without the game nothing tells us where it is.
+	 */
+	private static function findStubs():Null<String>
+	{
+		final path:String = Path.join([Path.directory(Sys.programPath()), 'cppia.zip']);
+
+		return FileSystem.exists(path) ? path : null;
+	}
+	#end
 
 	/**
 	 * The apps for phones put them in the environment, nothing can start those with arguments.

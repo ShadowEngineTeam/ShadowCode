@@ -2,6 +2,7 @@ package org.shadowengineteam.shadowcode;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -37,6 +38,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -64,7 +66,8 @@ import java.util.concurrent.Executors;
  */
 public class MainActivity extends Activity
 {
-	private static final int CHECK_INTERVAL = 100;
+	private static final int CHECK_INTERVAL = 20;
+	private static final int LOGO_SIZE = 160;
 	private static final int CHOOSE_FILES = 1;
 	private static final int CHOOSE_FILE = 2;
 	private static final int CHOOSE_FOLDER = 3;
@@ -79,6 +82,7 @@ public class MainActivity extends Activity
 	private final Handler handler = new Handler(Looper.getMainLooper());
 	private FrameLayout root;
 	private TextView text;
+	private ImageView logo;
 	private WebView webView;
 	private ValueCallback<Uri[]> chosenFiles;
 	private boolean waitsForStorage = false;
@@ -101,6 +105,11 @@ public class MainActivity extends Activity
 		root = new FrameLayout(this);
 		root.setBackgroundColor(0xFF181818);
 		root.addView(text);
+		// Looks like Android's own screen for starting apps, until the editor is there
+		logo = new ImageView(this);
+		logo.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
+		int size = (int) (LOGO_SIZE * getResources().getDisplayMetrics().density);
+		root.addView(logo, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
 		// Not behind the camera, the bars or the keyboard.
 		root.setOnApplyWindowInsetsListener((view, insets) ->
 		{
@@ -226,9 +235,15 @@ public class MainActivity extends Activity
 		}
 	}
 
+	private void showText(String shown)
+	{
+		text.setText(shown);
+		logo.setVisibility(View.GONE);
+	}
+
 	private void showProblem(String problem)
 	{
-		text.setText(problem);
+		showText(problem);
 		// It's behind the editor
 		if (webView != null)
 			Toast.makeText(this, problem, Toast.LENGTH_LONG).show();
@@ -251,7 +266,6 @@ public class MainActivity extends Activity
 
 	private void start()
 	{
-		text.setText("Starting Shadow Code");
 		File status = new File(getFilesDir(), "status");
 		if (!isRunning)
 		{
@@ -270,7 +284,7 @@ public class MainActivity extends Activity
 			}
 			catch (IOException | ErrnoException exception)
 			{
-				text.setText("Shadow Code could not start: " + exception.getMessage());
+				showText("Shadow Code could not start: " + exception.getMessage());
 				return;
 			}
 
@@ -330,7 +344,7 @@ public class MainActivity extends Activity
 		else if (lines[0].equals("url"))
 			show(lines[1]);
 		else
-			text.setText(lines[1]);
+			showText(lines[1]);
 	}
 
 	private static String read(File file)
@@ -423,6 +437,7 @@ public class MainActivity extends Activity
 		});
 		text.setVisibility(View.GONE);
 		root.addView(webView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+		logo.bringToFront();
 		webView.loadUrl(address);
 	}
 
@@ -456,6 +471,8 @@ public class MainActivity extends Activity
 
 	private void showBarColor(int color)
 	{
+		// The page does this once it can be seen
+		logo.animate().alpha(0).setDuration(150).withEndAction(() -> logo.setVisibility(View.GONE));
 		root.setBackgroundColor(color);
 		// Newer versions show what's behind them
 		getWindow().setStatusBarColor(color);
@@ -542,7 +559,7 @@ public class MainActivity extends Activity
 	}
 
 	/**
-	 * Closes what's open in the editor first. Then it goes back to the game, closing the editor would lose where you were.
+	 * Closes what's open in the editor first. Then it asks, and goes back to the game. Closing the editor would lose where you were.
 	 */
 	@Override
 	@SuppressWarnings("deprecation")
@@ -556,9 +573,19 @@ public class MainActivity extends Activity
 
 		webView.evaluateJavascript("window.shadowCodeBack ? window.shadowCodeBack() : false", (used) ->
 		{
-			if (!"true".equals(used))
-				moveTaskToBack(true);
+			if (!"true".equals(used) && !isFinishing())
+				askToLeave();
 		});
+	}
+
+	private void askToLeave()
+	{
+		new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+			.setTitle("Leave Shadow Code?")
+			.setMessage("It stays open in the background, so you can come back to where you were.")
+			.setPositiveButton("Leave", (dialog, button) -> moveTaskToBack(true))
+			.setNegativeButton("Stay", null)
+			.show();
 	}
 
 	/**

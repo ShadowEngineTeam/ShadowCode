@@ -28,4 +28,7 @@ extern class TinyFileDialogs
 
 	@:native('tinyfd_openFileDialog')
 	static function openFileDialog(title:ConstCharStar, path:ConstCharStar, filterCount:Int = 0, ?filters:cpp.RawConstPointer<ConstCharStar>, ?description:ConstCharStar, canSelectMany:Int = 0):ConstCharStar;
+
+	@:native('tinyfd_selectFolderDialog')
+	static function selectFolderDialog(title:ConstCharStar, path:ConstCharStar):ConstCharStar;
 }

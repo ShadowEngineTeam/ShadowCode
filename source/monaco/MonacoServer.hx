@@ -173,7 +173,8 @@ class MonacoServer
 				return;
 			}
 
-			var header = formatData(data, contentType);
+			// The names of these change with what's in them. Without this the script of the editor is prepared again on every start.
+			var header = formatData(data, contentType, null, path.startsWith('/assets/'));
 
 			client.output.writeString(header);
 			client.output.write(data);
@@ -236,10 +237,11 @@ class MonacoServer
 		return Resource.getBytes(file);
 	}
 
-	private static inline function formatData(data:Bytes, mime:String, ?allowedPage:String):String
+	private static inline function formatData(data:Bytes, mime:String, ?allowedPage:String, isKept:Bool = false):String
 	{
 		return "HTTP/1.1 200 OK\r\n"
 			+ (allowedPage == null ? '' : 'Access-Control-Allow-Origin: $allowedPage\r\n')
+			+ (isKept ? 'Cache-Control: public, max-age=31536000, immutable\r\n' : '')
 			+ "Content-Type: "
 			+ mime
 			+ "\r\n"
