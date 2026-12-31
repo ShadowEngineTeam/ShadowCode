@@ -31,6 +31,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -93,7 +94,7 @@ public class MainActivity extends Activity
 	 */
 	private Intent chosenFolder;
 	private Documents documents;
-	private final ExecutorService documentThread = Executors.newSingleThreadExecutor();
+	private static final ExecutorService documentThread = Executors.newSingleThreadExecutor();
 
 	@Override
 	protected void onCreate(Bundle state)
@@ -293,6 +294,20 @@ public class MainActivity extends Activity
 			Toast.makeText(this, problem, Toast.LENGTH_LONG).show();
 	}
 
+	/**
+	 * The app itself can go on, and would keep the page.
+	 */
+	@Override
+	protected void onDestroy()
+	{
+		super.onDestroy();
+		if (webView == null)
+			return;
+
+		root.removeView(webView);
+		webView.destroy();
+	}
+
 	@Override
 	protected void onRestart()
 	{
@@ -485,6 +500,23 @@ public class MainActivity extends Activity
 				catch (ActivityNotFoundException exception)
 				{
 					// Nothing can open it
+				}
+
+				return true;
+			}
+
+			/**
+			 * Android can stop the page to save memory, which would close the app too. Unsaved changes come back from their backups.
+			 */
+			@Override
+			public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail)
+			{
+				root.removeView(view);
+				view.destroy();
+				if (view == webView)
+				{
+					webView = null;
+					show(address);
 				}
 
 				return true;

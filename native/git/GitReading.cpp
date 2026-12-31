@@ -813,7 +813,11 @@ void Git::blame(const Options &options)
 	if (!options.rest.empty())
 		settings.newest_commit = *git_commit_id(parseCommit(options.rest[0]).get());
 	git_blame *raw = nullptr;
-	if (git_blame_file(&raw, repository.get(), path.c_str(), &settings) != 0)
+	git_object *file = nullptr;
+	// libgit2 leaks when it's missing
+	const bool exists = git_revparse_single(&file, repository.get(), ((options.rest.empty() ? "HEAD" : options.rest[0]) + ":" + path).c_str()) == 0;
+	git_object_free(file);
+	if (!exists || git_blame_file(&raw, repository.get(), path.c_str(), &settings) != 0)
 		throw Failure{128, "fatal: no such path '" + path + "' in HEAD"};
 	Blame blame(raw);
 

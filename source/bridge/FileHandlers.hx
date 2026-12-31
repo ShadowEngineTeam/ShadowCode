@@ -122,9 +122,45 @@ class FileHandlers
 		else if (!create)
 			throw new BridgeError('NotFound', 'Not found: $path');
 
-		attempt('write', path, () -> File.saveBytes(path, content));
+		save(path, content);
 
 		return null;
+	}
+
+	/**
+	 * Files are emptied before they're written, so what was in there comes back when the disk is full.
+	 */
+	static function save(path:String, content:Bytes):Void
+	{
+		var old:Null<Bytes> = null;
+		attempt('write', path, () ->
+		{
+			if (FileSystem.exists(path))
+			{
+				old = File.getBytes(path);
+				// Fails when that isn't allowed, without emptying it
+				File.append(path).close();
+			}
+		});
+
+		var problem:Null<String> = null;
+		try
+			File.saveBytes(path, content)
+		catch (e:Exception)
+			problem = e.message;
+
+		final isThere:Bool = FileSystem.exists(path);
+		// Small ones fail without an error
+		if (problem == null && isThere && FileSystem.stat(path).size == content.length)
+			return;
+		if (!isThere)
+			throw new BridgeError('NoPermissions', 'Could not write $path: $problem');
+
+		if (old != null)
+			File.saveBytes(path, old);
+		else
+			FileSystem.deleteFile(path);
+		throw new BridgeError('NoSpace', 'Could not write $path, the disk is full');
 	}
 
 	static function createFolder(path:String):Dynamic

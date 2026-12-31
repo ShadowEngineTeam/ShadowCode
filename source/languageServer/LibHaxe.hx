@@ -46,6 +46,11 @@ class LibHaxe
 	static var id:Null<Int> = null;
 	static var received:Bytes = Bytes.alloc(0);
 
+	/**
+	 * Whether the thread that asks Haxe was started.
+	 */
+	static var isAnswering:Bool = false;
+
 	public static function registerHandlers(folder:String):Void
 	{
 		LibHaxe.folder = folder;
@@ -55,13 +60,25 @@ class LibHaxe
 		Bridge.register('haxe.write', (params, body) -> write(params.id, body));
 		Bridge.register('haxe.stop', (params, _) -> stop(params.id));
 
+		// It's the same for the next folder
+		if (isAnswering)
+			return;
+		isAnswering = true;
 		Thread.create(() ->
 		{
 			while (true)
 			{
 				final request:Null<{id:Int, hxml:String}> = requests.pop(true);
-				if (request != null)
-					answer(request);
+				try
+				{
+					if (request != null)
+						answer(request);
+				}
+				catch (e:Exception)
+				{
+					// The next one still needs an answer
+					trace('Haxe could not answer: ${e.details()}');
+				}
 			}
 		});
 	}

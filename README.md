@@ -153,7 +153,7 @@ The output would be at `./export/mac/ShadowCode`.
 
 Shadow Code can know the functions, callbacks and classes of any FNF engine that is built with Lime, like the forks of Psych Engine, Codename Engine and V-Slice:
 
-1. Put the `shadowcode` folder of Shadow Engine (`ShadowCode-Engine-Folder.zip` in the releases) next to the `Project.xml` or `project.hxp` of that engine, and install its libraries
+1. Put the `shadowcode` folder of Shadow Engine (`ShadowCode-Engine-Folder.zip` in the releases) next to the `Project.xml` or `project.hxp` of that engine, and install its libraries. Haxe 4.2 or newer works
 2. Run `haxe shadowcode/make.hxml` there. It only reads the code and doesn't change anything
 3. In Shadow Code, use the command `Shadow Code: Choose Engine (classes.zip)` with `shadowcode/classes.zip`
 

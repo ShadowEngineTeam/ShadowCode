@@ -5,6 +5,7 @@ import cpp.Char;
 import cpp.ConstCharStar;
 import cpp.RawPointer;
 import cpp.vm.Gc;
+import haxe.Exception;
 import haxe.Http;
 import haxe.io.Bytes;
 import haxe.io.BytesBuffer;
@@ -114,7 +115,7 @@ class Git
 		final id:Int = command.id;
 		Thread.create(() ->
 		{
-			final result = run(command, input);
+			final result = try run(command, input) catch (e:Exception) {code: 128, output: Bytes.alloc(0), errors: Bytes.ofString('fatal: ${e.message}\n')};
 			if (result.output.length > 0)
 				Bridge.emit('program.output', {id: id, stream: 'stdout'}, result.output);
 			if (result.errors.length > 0)
@@ -191,7 +192,7 @@ class Git
 			final copy:RawPointer<Char> = Pointers.fromBytes(got);
 			untyped __cpp__('*{0} = {1}; *{2} = {3}', answer, copy, answerSize, got.length);
 		}
-		catch (e:haxe.Exception)
+		catch (e:Exception)
 		{
 			trace('Git could not reach the site: ${e.message}');
 			status = 0;
