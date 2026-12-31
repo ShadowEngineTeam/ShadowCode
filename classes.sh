@@ -1,9 +1,9 @@
 #!/bin/bash
-# Makes the cppia.zip of Shadow Engine without building the game. Run it in the engine's folder, after installing its libraries.
+# Makes the classes.zip of Shadow Engine without building the game. Run it in the engine's folder, after installing its libraries.
 # ANDROID_HOME has to be the Android SDK.
 set -e
 HXML=export/release/android/haxe/release.hxml
-ZIP=export/release/android/bin/app/src/main/assets/cppia.zip
+ZIP=export/release/android/bin/app/src/main/assets/classes.zip
 
 # Haxe only needs the folders, and the files that go into the program
 if [ -z "$(ls -A assets)" ]; then
@@ -24,4 +24,4 @@ haxelib run lime config ANDROID_SETUP true
 
 haxelib run lime update android
 haxe "$HXML" -D android -D HXCPP_ARM64 -D HXCPP_ANDROID_PLATFORM=26 -D PLATFORM=android-26 -D no-compilation
-cp "$ZIP" cppia.zip
+cp "$ZIP" classes.zip

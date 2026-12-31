@@ -334,7 +334,7 @@ public class MainActivity extends Activity
 				Os.setenv("SHADOW_CODE_STATUS", status.getPath(), true);
 				Os.setenv("SHADOW_CODE_PROJECT", Documents.isPath(project) ? "" : project, true);
 				Os.setenv("SHADOW_CODE_MOD", last.getString("mod", ""), true);
-				Os.setenv("SHADOW_CODE_STUBS", new File(getFilesDir(), "cppia.zip").getPath(), true);
+				Os.setenv("SHADOW_CODE_STUBS", new File(getFilesDir(), "classes.zip").getPath(), true);
 			}
 			catch (IOException | ErrnoException exception)
 			{
@@ -359,17 +359,17 @@ public class MainActivity extends Activity
 	 */
 	private void copyStubs() throws IOException
 	{
-		File target = new File(getFilesDir(), "cppia.zip");
+		File target = new File(getFilesDir(), "classes.zip");
 		String game = getSharedPreferences("last", MODE_PRIVATE).getString("game", null);
 		try
 		{
-			copyAsset(game == null ? this : createPackageContext(game, 0), "cppia.zip", target);
+			copyAsset(game == null ? this : createPackageContext(game, 0), "classes.zip", target);
 		}
 		catch (IOException | PackageManager.NameNotFoundException exception)
 		{
 			// The one from the last time still works when the game was removed
 			if (!target.exists())
-				copyAsset(this, "cppia.zip", target);
+				copyAsset(this, "classes.zip", target);
 		}
 	}
 

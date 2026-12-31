@@ -66,7 +66,7 @@ class Main
 		if (given != null)
 			return given;
 
-		final path:String = Path.join([Path.directory(Sys.programPath()), 'cppia.zip']);
+		final path:String = Path.join([Path.directory(Sys.programPath()), 'classes.zip']);
 
 		return FileSystem.exists(path) ? path : null;
 	}
@@ -97,7 +97,7 @@ class Main
 	/**
 	 * The path after an option, or the one that isn't after any. The engine starts us with:
 	 *
-	 * `Main projects/mymod --mod mods/mymod --stubs cppia.zip`
+	 * `Main projects/mymod --mod mods/mymod --stubs classes.zip`
 	 */
 	public static function getArgument(option:Null<String>):Null<String>
 	{

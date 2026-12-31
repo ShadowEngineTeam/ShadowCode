@@ -132,7 +132,7 @@ jobs:
         uses: actions/upload-artifact@main
         with:
           name: classes
-          path: engine/cppia.zip
+          path: engine/classes.zip
           retention-days: 1
           if-no-files-found: error
 

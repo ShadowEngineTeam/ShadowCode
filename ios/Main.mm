@@ -321,9 +321,9 @@ static void hideKeyboardBar(WKWebView *webView)
 {
 	NSFileManager *files = NSFileManager.defaultManager;
 	[files createDirectoryAtPath:self.home withIntermediateDirectories:YES attributes:nil error:nil];
-	NSData *current = _gameFolder == nil ? nil : [NSData dataWithContentsOfURL:[_gameFolder URLByAppendingPathComponent:@"shadowcode/cppia.zip"]];
+	NSData *current = _gameFolder == nil ? nil : [NSData dataWithContentsOfURL:[_gameFolder URLByAppendingPathComponent:@"shadowcode/classes.zip"]];
 	if (current == nil && (_gameFolder == nil || ![files fileExistsAtPath:self.stubs]))
-		current = [NSData dataWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"cppia" ofType:@"zip"]];
+		current = [NSData dataWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"classes" ofType:@"zip"]];
 	[current writeToFile:self.stubs atomically:YES];
 }
 
@@ -334,7 +334,7 @@ static void hideKeyboardBar(WKWebView *webView)
 
 - (NSString *)stubs
 {
-	return [self.home stringByAppendingPathComponent:@"cppia.zip"];
+	return [self.home stringByAppendingPathComponent:@"classes.zip"];
 }
 
 - (void)start
@@ -571,7 +571,7 @@ static void hideKeyboardBar(WKWebView *webView)
 	BOOL isAllowed = [chosen startAccessingSecurityScopedResource];
 	if (_isChoosingGame)
 	{
-		if (![NSFileManager.defaultManager fileExistsAtPath:[chosen URLByAppendingPathComponent:@"shadowcode/cppia.zip"].path])
+		if (![NSFileManager.defaultManager fileExistsAtPath:[chosen URLByAppendingPathComponent:@"shadowcode/classes.zip"].path])
 		{
 			if (isAllowed)
 				[chosen stopAccessingSecurityScopedResource];

@@ -67,7 +67,7 @@ tasks.register('copyLibraries', Sync) {
 }
 
 tasks.register('copyStubs', Sync) {
-	from "$rootDir/../cppia.zip"
+	from "$rootDir/../classes.zip"
 	into extraAssets
 }
 

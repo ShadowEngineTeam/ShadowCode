@@ -87,10 +87,10 @@ haxe build-win-x64.hxml
 
 The exe will be found in `./export/win/ShadowCode.exe`. Haxe has to be installed too, unless it was built with libhaxe
 
-The engine starts it with the project, the folder of the mod to build into, and the `cppia.zip` that comes with the engine. To start it yourself, pass them:
+The engine starts it with the project, the folder of the mod to build into, and the `classes.zip` that comes with the engine. To start it yourself, pass them:
 
 ```bash
-./export/win/ShadowCode.exe projects/mymod --mod mods/mymod --stubs cppia.zip
+./export/win/ShadowCode.exe projects/mymod --mod mods/mymod --stubs classes.zip
 ```
 
 A project has its code in `source`, starting with `Main.hx`. Files in `assets` get copied to the mod. A `build.hxml` is only needed for macros and defines. See `cppia-template` for an example.
@@ -109,7 +109,7 @@ cd android
 
 The folder of the keystore has a `key.keystore` and a `keystore.json`, like the one of Shadow Engine. Both apps need the same key, they share their user id to access the same files.
 
-Shadow Engine opens it with `shadowcode://open?project=/path/to/project&mod=/path/to/mod&game=package.of.the.game`. The `cppia.zip` is taken from the assets of that game. To use the apps without the game, put a `cppia.zip` in this folder before building them. `classes.sh` makes one, it's run in the folder of Shadow Engine.
+Shadow Engine opens it with `shadowcode://open?project=/path/to/project&mod=/path/to/mod&game=package.of.the.game`. The `classes.zip` is taken from the assets of that game. To use the apps without the game, put a `classes.zip` in this folder before building them. `classes.sh` makes one, it's run in the folder of Shadow Engine.
 
 ## iOS
 The app is in `ios`, there's no Xcode project. It needs macOS with Xcode, `brew install ldid`, and `libhaxe.iphoneos-arm64.a` in `native/libhaxe/lib/iPhone`.
@@ -121,7 +121,7 @@ ios/build.sh
 
 The output is `export/ShadowCode.ipa`, which isn't signed.
 
-Apps can't use the files of each other there. The first time, it asks for the folder of Shadow Engine, which the game shares in the Files app. The game copies `cppia.zip` to `shadowcode` in that folder and opens the same address as on Android.
+Apps can't use the files of each other there. The first time, it asks for the folder of Shadow Engine, which the game shares in the Files app. The game copies `classes.zip` to `shadowcode` in that folder and opens the same address as on Android.
 
 ## Linux
 GTK 3 and WebKitGTK 4.1 are required, on Ubuntu 24.04:

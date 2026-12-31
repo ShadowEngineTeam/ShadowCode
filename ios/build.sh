@@ -13,7 +13,7 @@ xcrun --sdk iphoneos clang++ -target arm64-apple-ios15.0 -std=c++17 -O2 -fobjc-a
 
 sed -e "s/VERSION/${1:-1.1.0}/" -e "s/>BUILD</>${2:-1}</" ios/Info.plist > "$APP/Info.plist"
 cp ios/AppIcon*.png "$APP/"
-if [ -f cppia.zip ]; then cp cppia.zip "$APP/"; fi
+if [ -f classes.zip ]; then cp classes.zip "$APP/"; fi
 xcrun strip -x "$APP/ShadowCode"
 # Not a real signature, what installs it makes its own
 ldid -S "$APP/ShadowCode"
