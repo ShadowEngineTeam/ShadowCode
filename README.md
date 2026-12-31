@@ -149,6 +149,16 @@ The output would be at `./export/mac/ShadowCode`.
 `build-mac-x64.hxml` is available for intel macs
 
 # Extensions
+## Other engines
+
+Shadow Code can know the functions, callbacks and classes of any FNF engine that is built with Lime, like the forks of Psych Engine, Codename Engine and V-Slice:
+
+1. Put the `shadowcode` folder of Shadow Engine (`ShadowCode-Engine-Folder.zip` in the releases) next to the `Project.xml` or `project.hxp` of that engine, and install its libraries
+2. Run `haxe shadowcode/make.hxml` there. It only reads the code and doesn't change anything
+3. In Shadow Code, use the command `Shadow Code: Choose Engine (classes.zip)` with `shadowcode/classes.zip`
+
+Everyone who gets the zip can use it, without the source code. Compiled mods (CPPIA) can only be built for Shadow Engine.
+
 Source Control is the Git extension of VS Code with [libgit2](https://libgit2.org), so nobody has to install git and it works on phones. `native/git` answers the commands that the extension uses, `npm run git` in `client` updates the extension. GitHub gets the account of the editor, SSH addresses of it are used over https. Hooks, signed commits, SSH keys and Git LFS need a real git on a computer: set `git.path` to it.
 
 Extensions for VS Code come from [Open VSX](https://open-vsx.org), or from a `.vsix` file. There's no nodejs, but `client/src/node` has most of what extensions need from it. They can also start their own files, like a language server. On computers they can start other programs too. `.node` files, servers and connections other than http(s) don't work. The ones for Haxe can't be installed, `client/src/workbench/defaults.ts` has the list.

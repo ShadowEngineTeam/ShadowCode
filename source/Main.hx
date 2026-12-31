@@ -40,7 +40,7 @@ class Main
 			return;
 		#end
 
-		final project:Project = new Project(folder, getArgument('--mod'), getStubs());
+		final project:Project = new Project(folder, getArgument('--mod'), getStubs(getArgument('--mod')));
 		try
 		{
 			project.open();
@@ -58,10 +58,16 @@ class Main
 	}
 
 	/**
-	 * What mods are compiled with. Without the game nothing tells us where it is, but it can be next to the program.
+	 * What the editor knows about the engine. Without the game nothing tells us where it is, but it can be next to the program.
+	 *
+	 * @param mod Only the game gives one, the engine that the user chose is for everything else.
 	 */
-	public static function getStubs():Null<String>
+	public static function getStubs(?mod:String):Null<String>
 	{
+		final chosen:String = getChosenEngine();
+		if (mod == null && FileSystem.exists(chosen))
+			return chosen;
+
 		final given:Null<String> = getArgument('--stubs');
 		if (given != null)
 			return given;
@@ -69,6 +75,11 @@ class Main
 		final path:String = Path.join([Path.directory(Sys.programPath()), 'classes.zip']);
 
 		return FileSystem.exists(path) ? path : null;
+	}
+
+	public static function getChosenEngine():String
+	{
+		return Path.join([Util.getUserDataFolder(), 'classes.zip']);
 	}
 
 	/**

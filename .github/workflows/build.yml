@@ -136,6 +136,18 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      # To make a classes.zip in the source code of other engines
+      - name: Zip the Folder for Other Engines
+        working-directory: engine
+        run: zip -r ../ShadowCode-Engine-Folder.zip shadowcode/*.hx shadowcode/make.hxml
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@main
+        with:
+          name: ShadowCode-Engine-Folder
+          path: ShadowCode-Engine-Folder.zip
+          if-no-files-found: error
+
   android:
     name: Android
     runs-on: ubuntu-24.04

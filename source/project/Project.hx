@@ -32,7 +32,7 @@ class Project
 	/**
 	 * Null when Shadow Code wasn't started by the engine.
 	 */
-	final modFolder:Null<String>;
+	public final modFolder:Null<String>;
 
 	public final stubs:Null<Stubs>;
 	final building:Mutex = new Mutex();
@@ -54,6 +54,11 @@ class Project
 		this.modFolder = modFolder;
 		name = Path.withoutDirectory(modFolder ?? folder);
 		stubs = stubsZip == null ? null : new Stubs(stubsZip);
+	}
+
+	public function hasFolder():Bool
+	{
+		return folder != getEmptyFolder();
 	}
 
 	public function registerHandlers():Void
@@ -141,6 +146,8 @@ class Project
 		final modFolder:Null<String> = modFolder;
 		if (modFolder == null)
 			throw new BridgeError('NotFound', 'No mod folder was provided, open the project from the engine.');
+		if (stubs != null && !FileSystem.exists(stubs.classes))
+			throw new BridgeError('NotFound', 'This engine can not use compiled mods.');
 
 		building.acquire();
 		try

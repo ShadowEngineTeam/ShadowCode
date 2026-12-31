@@ -2,7 +2,9 @@ package project;
 
 import haxe.Exception;
 import haxe.crypto.Crc32;
+import bridge.BridgeError;
 import haxe.io.Bytes;
+import haxe.io.BytesInput;
 import haxe.io.Path;
 import haxe.zip.Entry;
 import haxe.zip.Reader;
@@ -35,6 +37,11 @@ class Stubs
 	 */
 	public final scripts:String;
 
+	/**
+	 * What the engine lets mods use. Only engines that can load CPPIA mods come with it.
+	 */
+	public final classes:String;
+
 	final zip:String;
 	final folder:String;
 
@@ -46,6 +53,28 @@ class Stubs
 		hxml = Path.join([folder, 'stubs.hxml']);
 		template = Path.join([folder, 'template']);
 		scripts = Path.join([folder, 'scripts.json']);
+		classes = Path.join([folder, 'export_classes.info']);
+	}
+
+	/**
+	 * Fails when it's something else, or could write outside of its folder.
+	 */
+	public static function verify(zip:Bytes):Void
+	{
+		var names:Array<String> = [];
+		try
+		{
+			names = [for (entry in new Reader(new BytesInput(zip)).read()) entry.fileName];
+		}
+		catch (e:Exception) {}
+
+		if (!names.contains('scripts.json') || !names.contains('version.txt') || Lambda.exists(names, isOutside))
+			throw new BridgeError('InvalidPath', 'This is not a classes.zip of an engine');
+	}
+
+	static function isOutside(name:String):Bool
+	{
+		return ~/^\/|[\\:]|(^|\/)\.\.(\/|$)/.match(name);
 	}
 
 	/**
@@ -82,11 +111,14 @@ class Stubs
 		var version:String = '';
 		for (entry in entries)
 		{
+			if (isOutside(entry.fileName))
+				continue;
 			names.set(entry.fileName, true);
 
 			final path:String = Path.join([folder, entry.fileName]);
 			if (!isSame(path, entry))
-				save(path, Reader.unzip(entry) ?? Bytes.alloc(0));
+				// Empty ones can't be unpacked
+				save(path, entry.fileSize == 0 ? Bytes.alloc(0) : Reader.unzip(entry) ?? Bytes.alloc(0));
 			if (entry.fileName == 'version.txt')
 				version = File.getContent(path);
 		}
@@ -95,12 +127,13 @@ class Stubs
 		final defines:String = Path.join([folder, 'defines.hxml']);
 		final content:String = [
 			'--class-path $folder/src',
-			'-D dll_import=$folder/export_classes.info',
+			names.exists('export_classes.info') ? '-D dll_import=$classes' : '',
 			// Without it, the language server refuses inline functions like the ones of iterators after a build
 			"--macro haxe.macro.Compiler.addGlobalMetadata('', '@:runtime', true, false, true)",
 			// Mods remember the engine they were made for
 			'--resource $folder/version.txt@shadow_engine_version:$version',
-			names.exists('defines.hxml') ? File.getContent(defines) : ''
+			// Nothing else, Haxe could run what's in it
+			names.exists('defines.hxml') ? [for (line in File.getContent(defines).split('\n')) if (~/^-D \w+$/.match(line)) line].join('\n') : ''
 		].join('\n');
 		if (!FileSystem.exists(hxml) || File.getContent(hxml) != content)
 			save(hxml, Bytes.ofString(content));

@@ -54,7 +54,11 @@ typedef ScriptContent =
 	/**
 	 * What's created with `new`.
 	 */
-	created:Array<{name:String, start:Int, args:Int}>
+	created:Array<{name:String, start:Int, args:Int}>,
+	/**
+	 * Like the scripts of V-Slice, names without anything before them are their own.
+	 */
+	isClass:Bool
 }
 
 /**
@@ -79,6 +83,8 @@ class ScriptNames
 	 */
 	var isOpen:Bool = false;
 
+	var isClass:Bool = false;
+
 	function new() {}
 
 	public static function find(code:Expr):ScriptContent
@@ -91,7 +97,8 @@ class ScriptNames
 			chains: finder.chains,
 			variables: finder.variables,
 			imports: finder.imports,
-			created: finder.isOpen ? [] : finder.created
+			created: finder.isOpen ? [] : finder.created,
+			isClass: finder.isClass
 		};
 	}
 
@@ -255,7 +262,12 @@ class ScriptNames
 				final short:String = name ?? path.substr(path.lastIndexOf('.') + 1);
 				imported.set(short, true);
 				imports.push([short, path]);
-			case EClass(_) | EInterface(_) | EEnum(_) | ETypedef(_) | EAbstract(_):
+			case EClass(_):
+				// They also have what they extend
+				isOpen = true;
+				isClass = true;
+				Tools.iter(e, visit);
+			case EInterface(_) | EEnum(_) | ETypedef(_) | EAbstract(_):
 				isOpen = true;
 			default:
 				Tools.iter(e, visit);

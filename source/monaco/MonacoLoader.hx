@@ -2,6 +2,7 @@ package monaco;
 
 import bridge.Bridge;
 import sys.FileSystem;
+import sys.io.File;
 import bridge.BridgeError;
 import bridge.Documents;
 import bridge.FileHandlers;
@@ -9,11 +10,13 @@ import files.FileWatcher;
 import haxe.macro.Compiler;
 import haxe.Exception;
 import languageServer.HaxeRunner;
+import haxe.io.Bytes;
 import haxe.io.Path;
 import scripts.ScriptChecker;
 import project.ExtensionFiles;
 import project.Programs;
 import project.Project;
+import project.Stubs;
 import utils.GitHubLogin;
 import utils.SingleInstance;
 import utils.Util;
@@ -137,7 +140,7 @@ class MonacoLoader
 		if (!Util.isDirectory(folder))
 			throw new BridgeError('NoPermissions', 'The folder can not be used: $folder');
 
-		final project:Project = new Project(folder, mod, Main.getStubs());
+		final project:Project = new Project(folder, mod, Main.getStubs(mod));
 		// Fails here when nothing can be written
 		FileSystem.createDirectory(Path.directory(project.getAddressFile()));
 		project.open();
@@ -187,7 +190,7 @@ class MonacoLoader
 			name: project.name,
 			haxe: Compiler.getDefine('haxe'),
 			scripts: project.stubs?.scripts,
-			hasFolder: project.folder != Project.getEmptyFolder()
+			hasFolder: project.hasFolder()
 		});
 		FileHandlers.register([project.folder, userData]);
 		FileWatcher.start(project.folder);
@@ -195,6 +198,29 @@ class MonacoLoader
 		ScriptChecker.registerHandlers();
 		HaxeRunner.registerHandlers(project.folder);
 		project.registerHandlers();
+		Bridge.register('engine.choose', (_, body) ->
+		{
+			final zip:Bytes = body ?? Bytes.alloc(0);
+			Stubs.verify(zip);
+			File.saveBytes(Main.getChosenEngine(), zip);
+			try
+			{
+				return open(project.hasFolder() ? project.folder : '', null);
+			}
+			catch (e:Exception)
+			{
+				// Nothing would start with it anymore
+				FileSystem.deleteFile(Main.getChosenEngine());
+				throw e;
+			}
+		});
+		Bridge.register('engine.reset', (_, _) ->
+		{
+			if (FileSystem.exists(Main.getChosenEngine()))
+				FileSystem.deleteFile(Main.getChosenEngine());
+
+			return open(project.hasFolder() ? project.folder : '', project.modFolder);
+		});
 		Programs.registerHandlers();
 		#if mobile
 		Bridge.register('window.state', (_, _) -> {customFrame: false, maximized: false});
