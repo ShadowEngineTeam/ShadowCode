@@ -56,11 +56,11 @@ class FileDialogs
 	}
 
 	/**
-	 * For when it wasn't started by the game.
+	 * @return Null when none was chosen.
 	 */
 	public static function chooseFolder():Null<String>
 	{
-		final title:ConstCharStar = 'Choose the folder of a mod';
+		final title:ConstCharStar = 'Open Folder';
 		final start:ConstCharStar = '';
 
 		Gc.enterGCFreeZone();

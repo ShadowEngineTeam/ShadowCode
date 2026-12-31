@@ -41,6 +41,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.window.OnBackInvokedDispatcher;
 
 import org.haxe.HXCPP;
 import org.json.JSONArray;
@@ -86,6 +87,11 @@ public class MainActivity extends Activity
 	private WebView webView;
 	private ValueCallback<Uri[]> chosenFiles;
 	private boolean waitsForStorage = false;
+	private boolean wasAsked = false;
+	/**
+	 * While its permission is asked for.
+	 */
+	private Intent chosenFolder;
 	private Documents documents;
 	private final ExecutorService documentThread = Executors.newSingleThreadExecutor();
 
@@ -126,6 +132,9 @@ public class MainActivity extends Activity
 			return insets;
 		});
 		setContentView(root);
+		// Newer versions don't call onBackPressed
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+			getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
 		// Android 15 always does this
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
 			getWindow().setDecorFitsSystemWindows(false);
@@ -167,6 +176,17 @@ public class MainActivity extends Activity
 		}
 		if (project != null && !(Documents.isPath(project) ? documents.canUse(project) : new File(project).canWrite()))
 			save(null, null);
+
+		// It can be gone after an update, or when the user took it back
+		if (!isFromGame && project != null && !Documents.isPath(project) && isInSharedStorage(project) && !canUseStorage())
+		{
+			if (!wasAsked)
+			{
+				askAgain(project);
+				return;
+			}
+			save(null, null);
+		}
 
 		if (webView == null)
 			start();
@@ -216,6 +236,30 @@ public class MainActivity extends Activity
 		openStorageSettings();
 	}
 
+	private void askAgain(String project)
+	{
+		wasAsked = true;
+		new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+			.setTitle("Allow access to all files?")
+			.setMessage("\"" + new File(project).getName() + "\" was open the last time, and Shadow Code isn't allowed to use its files anymore.")
+			.setPositiveButton("Allow", (dialog, button) ->
+			{
+				waitsForStorage = true;
+				openStorageSettings();
+			})
+			.setNegativeButton("Not Now", (dialog, button) -> open(getIntent()))
+			.setCancelable(false)
+			.show();
+	}
+
+	/**
+	 * The folders of apps are there too, but need no permission.
+	 */
+	private static boolean isInSharedStorage(String path)
+	{
+		return (path.startsWith("/storage/") || path.startsWith("/sdcard/")) && !path.contains("/Android/");
+	}
+
 	private void openStorageSettings()
 	{
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
@@ -253,14 +297,24 @@ public class MainActivity extends Activity
 	protected void onRestart()
 	{
 		super.onRestart();
-		if (waitsForStorage)
-			open(getIntent());
+		continueAfterStorage();
 	}
 
 	@Override
 	public void onRequestPermissionsResult(int code, String[] permissions, int[] results)
 	{
-		if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED)
+		continueAfterStorage();
+	}
+
+	private void continueAfterStorage()
+	{
+		if (chosenFolder != null)
+		{
+			Intent chosen = chosenFolder;
+			chosenFolder = null;
+			sendPath(getPath(chosen, true));
+		}
+		if (waitsForStorage)
 			open(getIntent());
 	}
 
@@ -483,33 +537,57 @@ public class MainActivity extends Activity
 
 	private void sendChosen(Intent chosen, boolean isFolder)
 	{
-		String path = null;
-		if (chosen != null && chosen.getData() != null)
+		if (chosen == null || chosen.getData() == null)
 		{
-			Uri document = chosen.getData();
-			File file = getFile(document, isFolder);
-			if (file != null && file.canRead())
-			{
-				path = file.getPath();
-			}
-			else if (file != null && isShared(document) && !canUseStorage())
-			{
-				Toast.makeText(this, "Allow Shadow Code to manage all files, then open it again", Toast.LENGTH_LONG).show();
-				openStorageSettings();
-			}
-			else
-			{
-				try
-				{
-					path = documents.add(document, isFolder, chosen.getFlags());
-				}
-				catch (IOException | RuntimeException exception)
-				{
-					Toast.makeText(this, "It could not be opened: " + exception.getMessage(), Toast.LENGTH_LONG).show();
-				}
-			}
+			sendPath(null);
+			return;
 		}
 
+		// Without the permission it looks like the folder can be read, but only pictures and videos are in it
+		boolean isHidden = getFile(chosen.getData(), isFolder) != null && isShared(chosen.getData()) && !canUseStorage();
+		if (!isHidden || !isFolder)
+		{
+			sendPath(getPath(chosen, isFolder));
+			return;
+		}
+
+		new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+			.setTitle("Allow access to all files?")
+			.setMessage("Building a mod needs it. Without it you can still edit the files of this folder.")
+			.setPositiveButton("Allow", (dialog, button) ->
+			{
+				chosenFolder = chosen;
+				openStorageSettings();
+			})
+			.setNegativeButton("Only This Folder", (dialog, button) -> sendPath(getPath(chosen, true)))
+			.setOnCancelListener((dialog) -> sendPath(null))
+			.show();
+	}
+
+	/**
+	 * @return The real path when that can be used, null when nothing works.
+	 */
+	private String getPath(Intent chosen, boolean isFolder)
+	{
+		Uri document = chosen.getData();
+		File file = getFile(document, isFolder);
+		if (file != null && file.canRead() && (!isShared(document) || canUseStorage()))
+			return file.getPath();
+
+		try
+		{
+			return documents.add(document, isFolder, chosen.getFlags());
+		}
+		catch (IOException | RuntimeException exception)
+		{
+			Toast.makeText(this, "It could not be opened: " + exception.getMessage(), Toast.LENGTH_LONG).show();
+
+			return null;
+		}
+	}
+
+	private void sendPath(String path)
+	{
 		if (webView != null)
 			webView.evaluateJavascript("window.shadowCodeChosen(" + (path == null ? "null" : JSONObject.quote(path)) + ")", null);
 	}
@@ -564,6 +642,11 @@ public class MainActivity extends Activity
 	@Override
 	@SuppressWarnings("deprecation")
 	public void onBackPressed()
+	{
+		goBack();
+	}
+
+	private void goBack()
 	{
 		if (webView == null)
 		{

@@ -19,6 +19,7 @@ import utils.Util;
 #if !mobile
 import webview.WebView;
 import window.FileDialogs;
+import window.Terminals;
 import window.WindowFrame;
 #end
 import haxe.atomic.AtomicBool;
@@ -124,7 +125,6 @@ class MonacoLoader
 		return '#port=${MonacoServer.serverPort}&token=${Bridge.token}';
 	}
 
-	#if mobile
 	/**
 	 * The page reloads after this.
 	 */
@@ -136,16 +136,39 @@ class MonacoLoader
 		if (!Util.isDirectory(folder))
 			throw new BridgeError('NoPermissions', 'The folder can not be used: $folder');
 
-		final project:Project = new Project(folder, mod, Main.getArgument('--stubs'));
+		final project:Project = new Project(folder, mod, Main.getStubs());
 		// Fails here when nothing can be written
 		FileSystem.createDirectory(Path.directory(project.getAddressFile()));
 		project.open();
 		HaxeRunner.stop();
+		#if !mobile
+		Terminals.stopAll();
+		#end
 		SingleInstance.unregister();
 		registerHandlers(project);
 		SingleInstance.register(project);
 
 		return null;
+	}
+
+	#if !mobile
+	/**
+	 * Asks here and not in the page, only the user can choose which folders the editor may change.
+	 *
+	 * @return Whether another one is open now.
+	 */
+	private static function chooseFolder():{opened:Bool}
+	{
+		final folder:Null<String> = FileDialogs.chooseFolder();
+		if (folder == null)
+			return {opened: false};
+
+		// Shadow Engine has the code of mods/name in projects/name
+		final parent:String = Path.directory(folder);
+		final mod:String = Path.join([Path.directory(parent), 'mods', Path.withoutDirectory(folder)]);
+		open(folder, Path.withoutDirectory(parent) == 'projects' && Util.isDirectory(Path.directory(mod)) ? mod : null);
+
+		return {opened: true};
 	}
 	#end
 
@@ -184,7 +207,10 @@ class MonacoLoader
 		#else
 		WindowFrame.registerHandlers();
 		FileDialogs.registerHandlers();
+		Bridge.register('project.choose', (_, _) -> chooseFolder());
 		GitHubLogin.registerHandlers();
+		Terminals.registerHandlers();
+		Bridge.register('project.close', (_, _) -> open('', null));
 		#end
 	}
 
@@ -195,6 +221,9 @@ class MonacoLoader
 
 		running.store(false);
 		HaxeRunner.stop();
+		#if !mobile
+		Terminals.stopAll();
+		#end
 		SingleInstance.unregister();
 		MonacoServer.closeServer();
 

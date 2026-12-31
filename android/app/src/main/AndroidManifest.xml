@@ -10,7 +10,7 @@
 	<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
 
 	<application
-		android:enableOnBackInvokedCallback="false"
+		android:enableOnBackInvokedCallback="true"
 		android:icon="@mipmap/icon"
 		android:label="Shadow Code"
 		android:largeHeap="true"

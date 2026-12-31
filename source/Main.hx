@@ -7,9 +7,6 @@ import monaco.MonacoLoader;
 import project.Project;
 import utils.SingleInstance;
 import sys.FileSystem;
-#if !mobile
-import window.FileDialogs;
-#end
 
 using StringTools;
 
@@ -29,9 +26,7 @@ class Main
 
 	private static function loadMonaco():Void
 	{
-		final folder:Null<String> = getArgument(null) ?? #if mobile Project.getEmptyFolder() #else FileDialogs.chooseFolder() #end;
-		if (folder == null)
-			return;
+		final folder:String = getArgument(null) ?? Project.getEmptyFolder();
 
 		if (!Util.isDirectory(folder))
 		{
@@ -45,7 +40,7 @@ class Main
 			return;
 		#end
 
-		final project:Project = new Project(folder, getArgument('--mod'), getArgument('--stubs') #if !mobile ?? findStubs() #end);
+		final project:Project = new Project(folder, getArgument('--mod'), getStubs());
 		try
 		{
 			project.open();
@@ -62,17 +57,19 @@ class Main
 			MonacoLoader.load(#if !mobile true, #end project);
 	}
 
-	#if !mobile
 	/**
-	 * Next to the program, without the game nothing tells us where it is.
+	 * What mods are compiled with. Without the game nothing tells us where it is, but it can be next to the program.
 	 */
-	private static function findStubs():Null<String>
+	public static function getStubs():Null<String>
 	{
+		final given:Null<String> = getArgument('--stubs');
+		if (given != null)
+			return given;
+
 		final path:String = Path.join([Path.directory(Sys.programPath()), 'cppia.zip']);
 
 		return FileSystem.exists(path) ? path : null;
 	}
-	#end
 
 	/**
 	 * The apps for phones put them in the environment, nothing can start those with arguments.

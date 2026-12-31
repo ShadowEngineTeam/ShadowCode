@@ -25,6 +25,11 @@ struct GlobalFinder : Luau::AstVisitor
 	std::vector<Luau::AstExprCall *> withText;
 	std::vector<Luau::AstExprCall *> withHaxe;
 
+	std::vector<std::pair<Luau::AstExprIndexName *, bool>> fields;
+	std::vector<std::string> keys;
+	std::unordered_set<std::string> tables;
+	std::unordered_set<std::string> open;
+
 	const char *code;
 	std::vector<size_t> lines{0};
 
@@ -42,8 +47,67 @@ struct GlobalFinder : Luau::AstVisitor
 		return true;
 	}
 
+	static std::string getName(Luau::AstExpr *value)
+	{
+		if (auto *global = value->as<Luau::AstExprGlobal>())
+			return std::string("G") + global->name.value;
+		if (auto *local = value->as<Luau::AstExprLocal>())
+			return std::string("L") + local->local->name.value;
+		return "?";
+	}
+
+	/**
+	 * A variable that only ever is a table from this file has no other fields than the ones in the file.
+	 */
+	void setTable(const std::string &name, Luau::AstExpr *value)
+	{
+		if (value != nullptr && value->is<Luau::AstExprTable>())
+			tables.insert(name);
+		else
+			open.insert(name);
+	}
+
+	void addField(Luau::AstExpr *target)
+	{
+		if (auto *field = target->as<Luau::AstExprIndexName>())
+		{
+			fields.push_back({field, true});
+			field->expr->visit(this);
+		}
+		else
+			target->visit(this);
+	}
+
+	bool visit(Luau::AstExprIndexName *node) override
+	{
+		fields.push_back({node, false});
+
+		return true;
+	}
+
+	bool visit(Luau::AstExprIndexExpr *node) override
+	{
+		if (auto *text = node->index->as<Luau::AstExprConstantString>())
+			keys.push_back(std::string(text->value.data, text->value.size));
+		else
+			open.insert(getName(node->expr));
+
+		return true;
+	}
+
+	bool visit(Luau::AstExprTable *node) override
+	{
+		for (const Luau::AstExprTable::Item &item : node->items)
+			if (auto *key = item.key == nullptr ? nullptr : item.key->as<Luau::AstExprConstantString>())
+				keys.push_back(std::string(key->value.data, key->value.size));
+
+		return true;
+	}
+
 	bool visit(Luau::AstStatLocal *node) override
 	{
+		for (size_t i = 0; i < node->vars.size; i++)
+			setTable(std::string("L") + node->vars.data[i]->name.value, i < node->values.size ? node->values.data[i] : nullptr);
 		for (size_t i = 0; i < node->vars.size && i < node->values.size; i++)
 			if (canBeFunction(node->values.data[i]))
 				localFunctions.insert(node->vars.data[i]);
@@ -86,15 +150,18 @@ struct GlobalFinder : Luau::AstVisitor
 		for (size_t i = 0; i < node->vars.size && i < node->values.size; i++)
 			if (auto *global = node->vars.data[i]->as<Luau::AstExprGlobal>(); global != nullptr && canBeFunction(node->values.data[i]))
 				functions.insert(global->name.value);
-		for (Luau::AstExpr *target : node->vars)
+		for (size_t index = 0; index < node->vars.size; index++)
 		{
+			Luau::AstExpr *target = node->vars.data[index];
+			if (target->is<Luau::AstExprGlobal>() || target->is<Luau::AstExprLocal>())
+				setTable(getName(target), index < node->values.size ? node->values.data[index] : nullptr);
 			if (auto *global = target->as<Luau::AstExprGlobal>())
 			{
 				assigned.insert(global->name.value);
 				written.push_back(global);
 			}
 			else
-				target->visit(this);
+				addField(target);
 		}
 		for (Luau::AstExpr *value : node->values)
 			value->visit(this);
@@ -106,7 +173,12 @@ struct GlobalFinder : Luau::AstVisitor
 	{
 		auto *global = node->name->as<Luau::AstExprGlobal>();
 		if (global == nullptr)
-			return true;
+		{
+			addField(node->name);
+			node->func->visit(this);
+
+			return false;
+		}
 
 		functions.insert(global->name.value);
 		node->func->visit(this);
@@ -245,6 +317,25 @@ char *checkLua(const char *code, size_t length)
 			std::string name = call->func->as<Luau::AstExprGlobal>()->name.value;
 			if (finder.functions.count(name) == 0 && finder.assigned.count(name) == 0)
 				addCall(result, call, name);
+		}
+
+		// The names before the fields that need them
+		for (const std::string &key : finder.keys)
+			add(result, 'D', parsed.root->location, key);
+		for (const auto &[field, isWritten] : finder.fields)
+			if (isWritten)
+				add(result, 'D', field->indexLocation, field->index.value);
+		for (const auto &[field, isWritten] : finder.fields)
+		{
+			std::string owner = GlobalFinder::getName(field->expr);
+			if (field->expr->is<Luau::AstExprConstantString>())
+				owner = "S";
+			else if (finder.tables.count(owner) > 0 && finder.open.count(owner) == 0)
+				owner = "T" + owner.substr(1);
+			else if (owner[0] == 'G' && finder.assigned.count(owner.substr(1)) > 0)
+				owner = "?";
+			if (!isWritten)
+				add(result, 'I', field->indexLocation, owner + field->op + field->index.value);
 		}
 
 		auto addMissing = [&](char kind, const auto &expressions) {
