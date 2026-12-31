@@ -16,7 +16,7 @@ using StringTools;
 
 /**
  * File access for the client. Paths are absolute.
- * Everything can be read, but only the open folder and our own data can be changed.
+ * Everything can be read, but only the open folder, our own data and what the user chose can be changed.
  */
 @:nullSafety
 class FileHandlers
@@ -34,6 +34,14 @@ class FileHandlers
 		Bridge.register('fs.createFolder', (params, _) -> createFolder(getWritablePath(params)));
 		Bridge.register('fs.rename', (params, _) -> rename(getWritablePath(params), getWritablePath({path: params.newPath}), params.overwrite));
 		Bridge.register('fs.delete', (params, _) -> delete(getWritablePath(params), params.recursive, params.useTrash));
+	}
+
+	/**
+	 * For files that the user chose somewhere else.
+	 */
+	public static function allow(path:String):Void
+	{
+		writableFolders = writableFolders.concat([comparable(path)]);
 	}
 
 	static function stat(path:String):Dynamic

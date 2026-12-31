@@ -19,4 +19,13 @@ extern class TinyFileDialogs
 	 */
 	@:native('tinyfd_messageBox')
 	static function messageBox(title:ConstCharStar, message:ConstCharStar, type:ConstCharStar, icon:ConstCharStar, defaultButton:Int):Int;
+
+	/**
+	 * @return Null when nothing was chosen.
+	 */
+	@:native('tinyfd_saveFileDialog')
+	static function saveFileDialog(title:ConstCharStar, path:ConstCharStar, filterCount:Int = 0, ?filters:cpp.RawConstPointer<ConstCharStar>, ?description:ConstCharStar):ConstCharStar;
+
+	@:native('tinyfd_openFileDialog')
+	static function openFileDialog(title:ConstCharStar, path:ConstCharStar, filterCount:Int = 0, ?filters:cpp.RawConstPointer<ConstCharStar>, ?description:ConstCharStar, canSelectMany:Int = 0):ConstCharStar;
 }

@@ -18,7 +18,7 @@ static const NSUInteger MAX_FOLDERS = 8;
 /**
  * The page asks for these with `prompt`, the only thing it can wait for an answer from.
  */
-static NSString *const PAGE_INTERFACE = @"window.shadowCodeApp = Object.fromEntries(['setKeyboard', 'getClipboard', 'setClipboard', 'setBarColor', 'getRoot', 'getLast', 'remember', 'choose']"
+static NSString *const PAGE_INTERFACE = @"window.shadowCodeApp = Object.fromEntries(['setKeyboard', 'getClipboard', 'setClipboard', 'setBarColor', 'getRoot', 'getLast', 'remember', 'choose', 'saveAs']"
 	".map((name) => [name, (...args) => prompt('shadowCodeApp', JSON.stringify([name, ...args]))]));";
 
 static void *runHaxe(void *)
@@ -442,6 +442,12 @@ static void hideKeyboardBar(WKWebView *webView)
 			[self choose:[call[1] boolValue]];
 		});
 	}
+	else if ([name isEqualToString:@"saveAs"])
+	{
+		dispatch_async(dispatch_get_main_queue(), ^{
+			[self saveAs:call[1]];
+		});
+	}
 	finish(result);
 }
 
@@ -469,9 +475,29 @@ static void hideKeyboardBar(WKWebView *webView)
 	[self showPicker:isFolder ? UTTypeFolder : UTTypeItem];
 }
 
+/**
+ * It can only copy a file to where the user wants, so that's an empty one for the editor to fill.
+ */
+- (void)saveAs:(NSString *)name
+{
+	_isChoosingGame = NO;
+	NSURL *file = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:name.lastPathComponent]];
+	if (![NSData.data writeToURL:file atomically:NO])
+	{
+		[self sendChosen:nil];
+		return;
+	}
+
+	[self openPicker:[[UIDocumentPickerViewController alloc] initForExportingURLs:@[file] asCopy:YES]];
+}
+
 - (void)showPicker:(UTType *)type
 {
-	UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[type]];
+	[self openPicker:[[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[type]]];
+}
+
+- (void)openPicker:(UIDocumentPickerViewController *)picker
+{
 	picker.delegate = self;
 	[self presentViewController:picker animated:YES completion:nil];
 }

@@ -136,7 +136,7 @@ haxe build-linux-x64.hxml
 The output would be at `./export/linux/ShadowCode`.
 `build-linux-arm64.hxml` and `build-linux-armv7.hxml` are available for other architectures
 
-`libgtk-3-0t64` and `libwebkit2gtk-4.1-0` are enough to just run the editor. But Alerts need `zenity` or `kdialog` to show up
+`libgtk-3-0t64` and `libwebkit2gtk-4.1-0` are enough to just run the editor. But Alerts and file dialogs need `zenity` or `kdialog` to show up
 
 ## OSX
 Only requires xcode to be installed
@@ -149,4 +149,4 @@ The output would be at `./export/mac/ShadowCode`.
 `build-mac-x64.hxml` is available for intel macs
 
 # Extensions
-Extensions for VS Code come from [Open VSX](https://open-vsx.org), or from a `.vsix` file. Only the ones that also work on the web can be used, since there's no nodejs. The ones for Haxe can't be installed, `client/src/workbench/defaults.ts` has the list.
+Extensions for VS Code come from [Open VSX](https://open-vsx.org), or from a `.vsix` file. There's no nodejs, but `client/src/node` has most of what extensions need from it. They can also start their own files, like a language server. Other programs (git, python...), `.node` files, servers and connections other than http(s) don't work. The ones for Haxe can't be installed, `client/src/workbench/defaults.ts` has the list.

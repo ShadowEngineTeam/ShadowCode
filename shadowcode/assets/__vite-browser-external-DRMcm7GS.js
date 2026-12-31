@@ -1,0 +1,1 @@
+import{XR as e}from"./index-BfDzJA5K.js";var t=e(((e,t)=>{t.exports={}}));export default t();

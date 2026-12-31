@@ -638,6 +638,14 @@ public class MainActivity extends Activity
 		}
 
 		@JavascriptInterface
+		public void saveAs(String name)
+		{
+			// With the type of text files some apps add .txt to the name
+			Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name);
+			handler.post(() -> startActivityForResult(intent, CHOOSE_FILE));
+		}
+
+		@JavascriptInterface
 		public String getClipboard()
 		{
 			ClipData clip = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();

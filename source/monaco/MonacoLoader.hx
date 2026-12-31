@@ -16,6 +16,7 @@ import utils.SingleInstance;
 import utils.Util;
 #if !mobile
 import webview.WebView;
+import window.FileDialogs;
 import window.WindowFrame;
 #end
 import haxe.atomic.AtomicBool;
@@ -159,9 +160,16 @@ class MonacoLoader
 		#if mobile
 		Bridge.register('window.state', (_, _) -> {customFrame: false, maximized: false});
 		Bridge.register('window.focus', (_, _) -> {focused: false});
+		Bridge.register('fs.allow', (params, _) ->
+		{
+			FileHandlers.allow(params.path);
+
+			return null;
+		});
 		Bridge.register('project.open', (params, _) -> open(params.folder, params.mod));
 		#else
 		WindowFrame.registerHandlers();
+		FileDialogs.registerHandlers();
 		#end
 	}
 
