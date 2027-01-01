@@ -279,7 +279,7 @@ class ScriptNames
 	{
 		switch (Tools.expr(e))
 		{
-			case EIdent(name):
+			case EIdent(name) | EVar(name):
 				declare(name);
 			case EField(_):
 			default:

@@ -90,32 +90,11 @@ class ScriptChecker
 		}
 		catch (error:Error)
 		{
-			return {error: {start: error.pmin, end: error.pmax + 1, message: getMessage(error.e)}};
+			return {error: {start: error.pmin, end: error.pmax + 1, message: hscript.Printer.errorMessage(error.e)}};
 		}
 		catch (error:Exception)
 		{
 			return {error: {start: code.length, end: code.length, message: error.message}};
-		}
-	}
-
-	static function getMessage(error:ErrorDef):String
-	{
-		return switch (error)
-		{
-			case EInvalidChar(character) if (StringTools.isEof(character)): 'The file ends too early, something isn\'t closed';
-			case EUnexpected('<eof>'): 'The file ends too early, something isn\'t closed, like a { or (';
-			case EInvalidChar(character): 'Unexpected character "${String.fromCharCode(character)}"';
-			case EUnexpected(token): 'Unexpected "$token"';
-			case EUnterminatedString: 'This text isn\'t closed';
-			case EUnterminatedComment: 'This comment isn\'t closed';
-			case EInvalidPreprocessor(message): 'Invalid conditional: $message';
-			case EInvalidOp(name): 'Invalid operator "$name"';
-			case EInvalidIterator(name): 'Invalid iterator "$name"';
-			case EInvalidAccess(name): 'Invalid access to "$name"';
-			case EUnknownVariable(name): 'Unknown variable "$name"';
-			case EInvalidClass(name): 'Unknown class "$name"';
-			case EAlreadyExistingClass(name): 'There is already a class "$name"';
-			case ECustom(message): message;
 		}
 	}
 }
