@@ -6,14 +6,16 @@ import cpp.ConstCharStar;
 import cpp.RawPointer;
 import cpp.vm.Gc;
 import haxe.Exception;
-import haxe.Http;
 import haxe.io.Bytes;
 import haxe.io.BytesBuffer;
-import haxe.io.BytesOutput;
 import sys.thread.Mutex;
 import sys.thread.Thread;
 import utils.Pointers;
 import utils.Util;
+#if !mobile
+import haxe.Http;
+import haxe.io.BytesOutput;
+#end
 
 using StringTools;
 

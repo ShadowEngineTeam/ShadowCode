@@ -1,0 +1,5 @@
+mobile.hxml
+--cpp export/web
+-D emscripten
+-D HXCPP_WASM_PTHREADS
+-D HXCPP_WASM_PTHREAD_POOL_SIZE=16

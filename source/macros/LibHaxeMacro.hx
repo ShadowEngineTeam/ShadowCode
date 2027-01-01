@@ -63,6 +63,8 @@ class LibHaxeMacro
 	 */
 	static function getLibrary():String
 	{
+		if (Context.defined('emscripten'))
+			return 'native/libhaxe/lib/Emscripten/libhaxe.a';
 		if (Context.defined('android'))
 			return 'native/libhaxe/lib/Android/libhaxe-${Context.defined('HXCPP_ARMV7') ? 'v7' : '64'}.a';
 		if (Context.defined('ios'))

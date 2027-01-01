@@ -71,6 +71,9 @@ class Util
 	 */
 	public static function tellApp(type:String, text:String):Void
 	{
+		#if emscripten
+		bridge.Page.tell(type, text);
+		#else
 		final file:Null<String> = Sys.getEnv('SHADOW_CODE_STATUS');
 		if (file == null)
 			return;
@@ -78,6 +81,7 @@ class Util
 		// Renamed once it's complete, so it never reads half of it
 		sys.io.File.saveContent('$file.new', '$type\n$text');
 		FileSystem.rename('$file.new', file);
+		#end
 	}
 	#elseif !macro
 	public static function showAlert(title:String, message:String, buttons:String, icon:String):Bool
@@ -129,6 +133,13 @@ class Util
 	 */
 	public static function getCacheFolder():String
 	{
+		#if emscripten
+		// In memory, that's a lot faster than the files the browser keeps
+		final folder:String = '/tmp/ShadowCode';
+		FileSystem.createDirectory(folder);
+
+		return folder;
+		#end
 		final home:Null<String> = Sys.getEnv(#if windows 'LOCALAPPDATA' #elseif ios 'SHADOW_CODE_HOME' #else 'HOME' #end);
 		if (home == null)
 			throw 'Could not find the cache folder';

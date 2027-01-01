@@ -41,6 +41,7 @@
 		<file name="${EFSW_DIR}/src/efsw/WatcherKqueue.cpp" if="macos || ios" />
 		<file name="${EFSW_DIR}/src/efsw/FileWatcherInotify.cpp" if="linux || android" />
 		<file name="${EFSW_DIR}/src/efsw/WatcherInotify.cpp" if="linux || android" />
+		<file name="${this_dir}/web/Web.cpp" if="emscripten" />
 
 		<file name="${TINYFD_DIR}/tinyfiledialogs.c" unless="mobile" />
 		<file name="${this_dir}/trash/Trash.cpp" unless="mobile" />
@@ -87,6 +88,8 @@
 		<compilerflag value="-D_GNU_SOURCE" />
 		<compilerflag value="-DHAVE_UNISTD_H" unless="windows" />
 		<compilerflag value="-DNO_VIZ" />
+		<!-- size_t is unsigned long there, which is as big as the unsigned int that libgit2 uses it as -->
+		<compilerflag value="-Wno-incompatible-pointer-types" if="emscripten" />
 		<compilerflag value="-DSTDC" />
 		<compilerflag value="-DNO_GZIP" />
 		<file name="${GIT_DIR}/deps/xdiff/xdiffi.c" />
@@ -406,6 +409,13 @@
 			<lib name="ole32.lib" />
 			<lib name="shell32.lib" />
 			<lib name="user32.lib" />
+		</section>
+
+		<section if="emscripten">
+			<flag value="-sWASMFS=1" />
+			<flag value="-sFORCE_FILESYSTEM=1" />
+			<flag value="-sPROXY_TO_PTHREAD=1" />
+			<flag value="-sEXPORTED_RUNTIME_METHODS=['FS','ENV','addRunDependency','removeRunDependency']" />
 		</section>
 
 		<section if="macos">

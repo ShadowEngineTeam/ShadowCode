@@ -109,11 +109,13 @@ class Stubs
 
 		final names:Map<String, Bool> = ['stubs.hxml' => true];
 		var version:String = '';
+		var checksum:Int = 0;
 		for (entry in entries)
 		{
 			if (isOutside(entry.fileName))
 				continue;
 			names.set(entry.fileName, true);
+			checksum = checksum * 31 + (entry.crc32 ?? 0);
 
 			final path:String = Path.join([folder, entry.fileName]);
 			if (!isSame(path, entry))
@@ -128,6 +130,8 @@ class Stubs
 		final content:String = [
 			'--class-path $folder/src',
 			names.exists('export_classes.info') ? '-D dll_import=$classes' : '',
+			// Haxe forgets which classes the engine has when only some of them change, with another define it starts over
+			'-D shadow_engine_stubs=${StringTools.hex(checksum, 8)}',
 			// Without it, the language server refuses inline functions like the ones of iterators after a build
 			"--macro haxe.macro.Compiler.addGlobalMetadata('', '@:runtime', true, false, true)",
 			// Mods remember the engine they were made for

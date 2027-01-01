@@ -179,7 +179,12 @@ class Project
 		final messages:Array<String> = success ? copyAssets(modFolder) : [];
 		// The game loads the mod again when this changes, so everything else has to be there already
 		if (success)
+		{
 			replace(newFile, file);
+			#if emscripten
+			bridge.Page.tell('built', file);
+			#end
+		}
 
 		return {
 			success: success,

@@ -123,6 +123,20 @@ The output is `export/ShadowCode.ipa`, which isn't signed.
 
 Apps can't use the files of each other there. The first time, it asks for the folder of Shadow Engine, which the game shares in the Files app. The game copies `classes.zip` to `shadowcode` in that folder and opens the same address as on Android.
 
+## Web
+The page has all of Shadow Code itself, compiled to WebAssembly. There's no server, terminal or other programs, and Git only works without the internet. It needs [Emscripten](https://emscripten.org) 7.0.1, like `libhaxe.a` in `native/libhaxe/lib/Emscripten`.
+
+```bash
+haxe build-web.hxml
+cd client
+npm ci
+npm run web
+cd ..
+cp export/web/ShadowCode.js export/web/ShadowCode.wasm export/web/site
+```
+
+Put `export/web/site` as `shadowcode` next to the web version of Shadow Engine, together with its `classes.zip`. Both have to be on the same website to share their files. `shadowcode/?mod=mymod` opens a mod.
+
 ## Linux
 GTK 3 and WebKitGTK 4.1 are required, on Ubuntu 24.04:
 ```bash

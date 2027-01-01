@@ -80,6 +80,20 @@ class Bridge
 		connectionsMutex.release();
 	}
 
+	#if emscripten
+	/**
+	 * Handles everything the page asks for, never ends.
+	 */
+	public static function servePage():Void
+	{
+		while (true)
+		{
+			final request = Page.read();
+			workers.run(() -> Page.send(request.client, answer(request.message)));
+		}
+	}
+	#end
+
 	/**
 	 * Sends an event to every connected client.
 	 */
@@ -87,8 +101,12 @@ class Bridge
 	{
 		final header:Dynamic = {event: event, params: params};
 		final message:WebSocketMessage = body == null ? Text(toJson(header)) : Binary(pack(header, body));
+		#if emscripten
+		Page.send(0, message);
+		#else
 		for (connection in currentConnections())
 			send(connection, message);
+		#end
 	}
 
 	public static function hasConnections():Bool

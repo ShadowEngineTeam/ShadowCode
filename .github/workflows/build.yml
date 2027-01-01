@@ -95,6 +95,55 @@ jobs:
           path: ShadowCode-${{ matrix.name }}.zip
           if-no-files-found: error
 
+  # Next to the web version of Shadow Engine, which comes with the classes.zip
+  web:
+    name: Emscripten
+    runs-on: ubuntu-24.04
+    env:
+      # The same as Shadow Engine and libhaxe
+      EMSDK_VERSION: 7.0.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@main
+        with:
+          submodules: true
+
+      - name: Setup Haxe
+        uses: ShadowEngineTeam/setup-haxe@main
+        with:
+          haxe-version: ${{ env.HAXE_VERSION }}
+
+      - name: Setup Emscripten
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install $EMSDK_VERSION
+          ~/emsdk/emsdk activate $EMSDK_VERSION
+          echo "EMSDK=$HOME/emsdk" >> "$GITHUB_ENV"
+          echo "$HOME/emsdk/upstream/emscripten" >> "$GITHUB_PATH"
+
+      - name: Install Libraries
+        run: |
+          haxelib git hxcpp https://github.com/ShadowEngineTeam/libhxcpp --quiet
+          haxelib git SScript https://github.com/ShadowEngineTeam/ShadowScript --skip-dependencies --quiet
+          haxelib git hxluau https://github.com/ShadowEngineTeam/hxluau --skip-dependencies --quiet
+
+      - name: Compile
+        run: |
+          haxe build-web.hxml
+          npm --prefix client ci
+          npm --prefix client run web
+          cp export/web/ShadowCode.js export/web/ShadowCode.wasm export/web/site
+
+      - name: Zip
+        run: cd export/web/site && zip -r "$GITHUB_WORKSPACE/ShadowCode-Emscripten.zip" .
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@main
+        with:
+          name: ShadowCode-Emscripten
+          path: ShadowCode-Emscripten.zip
+          if-no-files-found: error
+
   # What mods are compiled with, for using the phone apps without the game. Only Haxe's part of it is built, with its folders but without most assets.
   classes:
     name: Classes of Shadow Engine

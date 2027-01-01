@@ -12,7 +12,9 @@ class AssetsMacro
 
 	public static function build()
 	{
-		embedAssets(MONACO_ASSETS_FOLDER);
+		// The page has them already
+		if (!Context.defined('emscripten'))
+			embedAssets(MONACO_ASSETS_FOLDER);
 	}
 
 	private static function embedAssets(source:String, ?name:String):Void

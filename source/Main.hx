@@ -14,6 +14,10 @@ class Main
 {
 	public static function main()
 	{
+		#if emscripten
+		// Before anything is written there
+		bridge.Page.mountStorage();
+		#end
 		Util.initCustomTrace();
 
 		#if windows
@@ -27,6 +31,10 @@ class Main
 	private static function loadMonaco():Void
 	{
 		final folder:String = getArgument(null) ?? Project.getEmptyFolder();
+		#if emscripten
+		// The game can't tell us when it has made one
+		FileSystem.createDirectory(folder);
+		#end
 
 		if (!Util.isDirectory(folder))
 		{

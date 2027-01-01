@@ -1,9 +1,11 @@
 package utils;
 
 import bridge.Bridge;
+#if !mobile
 import haxe.Exception;
 import haxe.Http;
 import haxe.Json;
+#end
 import haxe.io.Path;
 import monaco.MonacoServer;
 import project.Project;
@@ -19,12 +21,13 @@ import sys.io.File;
 #end
 class SingleInstance
 {
-	static inline final TIMEOUT:Float = 3;
-
 	/**
 	 * The files that have our address.
 	 */
 	static var files:Array<String> = [];
+
+	#if !mobile
+	static inline final TIMEOUT:Float = 3;
 
 	/**
 	 * Focuses the editor that's already open if it has the same project, or asks to close it.
@@ -42,6 +45,7 @@ class SingleInstance
 
 		return true;
 	}
+	#end
 
 	/**
 	 * Has to be called after the server started.
@@ -65,6 +69,7 @@ class SingleInstance
 		}
 	}
 
+	#if !mobile
 	static function focus():Bool
 	{
 		#if windows
@@ -101,6 +106,7 @@ class SingleInstance
 
 		return result;
 	}
+	#end
 
 	static function getAddress():String
 	{

@@ -17,16 +17,19 @@ import project.ExtensionFiles;
 import project.Programs;
 import project.Project;
 import project.Stubs;
-import utils.GitHubLogin;
 import utils.SingleInstance;
 import utils.Util;
 #if !mobile
+import utils.GitHubLogin;
 import webview.WebView;
 import window.FileDialogs;
 import window.Terminals;
 import window.WindowFrame;
 #end
 import haxe.atomic.AtomicBool;
+#if emscripten
+import bridge.Page;
+#end
 
 using StringTools;
 
@@ -40,7 +43,18 @@ class MonacoLoader
 
 	public static inline final CLIENT_FOLDER:String = 'shadowcode';
 
-	#if mobile
+	#if emscripten
+	/**
+	 * The page that loaded us has the editor already.
+	 */
+	public static function load(project:Project):Void
+	{
+		registerHandlers(project);
+		running.store(true);
+		Page.tell('ready', '');
+		Bridge.servePage();
+	}
+	#elseif mobile
 	static inline final PORT:Int = 47853;
 
 	/**
@@ -183,7 +197,7 @@ class MonacoLoader
 		Bridge.register('app.info', (_, _) -> {
 			protocol: Bridge.PROTOCOL_VERSION,
 			// Only for what the editor does differently, like paths
-			platform: #if android 'Linux' #elseif ios 'Mac' #else Sys.systemName() #end,
+			platform: #if (android || emscripten) 'Linux' #elseif ios 'Mac' #else Sys.systemName() #end,
 			root: project.folder,
 			userData: userData,
 			haxeArguments: project.getHaxeArguments(),
@@ -193,7 +207,9 @@ class MonacoLoader
 			hasFolder: project.hasFolder()
 		});
 		FileHandlers.register([project.folder, userData]);
+		#if !emscripten
 		FileWatcher.start(project.folder);
+		#end
 		ExtensionFiles.registerHandlers();
 		ScriptChecker.registerHandlers();
 		HaxeRunner.registerHandlers(project.folder);
