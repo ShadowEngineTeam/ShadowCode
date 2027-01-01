@@ -198,6 +198,7 @@ class ScriptNames
 
 		switch (Tools.expr(e))
 		{
+			case EIdent('_'): // What `bind` leaves open
 			case EIdent(name):
 				read.set(name, true);
 				names.push({name: name, start: e.pmin, end: e.pmax + 1, kind: 'read'});

@@ -83,6 +83,7 @@ class ScriptChecker
 		parser.allowTypes = true;
 		parser.allowMetadata = true;
 		parser.allowRegex = true;
+		parser.allowJSON = true;
 		try
 		{
 			return {content: ScriptNames.find(parser.parseString(code))};
