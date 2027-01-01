@@ -206,7 +206,13 @@ class MonacoLoader
 			scripts: project.stubs?.scripts,
 			hasFolder: project.hasFolder()
 		});
-		FileHandlers.register([project.folder, userData]);
+		final folders:Array<String> = [project.folder, userData];
+		#if emscripten
+		// The page shows it too, nothing else there can open it
+		if (project.modFolder != null)
+			folders.push(project.modFolder);
+		#end
+		FileHandlers.register(folders);
 		#if !emscripten
 		FileWatcher.start(project.folder);
 		#end

@@ -123,6 +123,11 @@ class FileHandlers
 			throw new BridgeError('NotFound', 'Not found: $path');
 
 		save(path, content);
+		#if emscripten
+		// The game notices a changed file then
+		if (path.contains('/mods/'))
+			Page.tell('built', path);
+		#end
 
 		return null;
 	}
