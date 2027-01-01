@@ -11,7 +11,7 @@ xcrun --sdk iphoneos clang++ -target arm64-apple-ios15.0 -std=c++17 -O2 -fobjc-a
 	-framework UIKit -framework WebKit -framework UniformTypeIdentifiers -framework Foundation -framework CoreFoundation -framework CoreGraphics -framework CoreServices -framework Security \
 	-dead_strip -o "$APP/ShadowCode"
 
-sed -e "s/VERSION/${1:-1.1.1}/" -e "s/>BUILD</>${2:-1}</" ios/Info.plist > "$APP/Info.plist"
+sed -e "s/VERSION/${1:-1.1.2}/" -e "s/>BUILD</>${2:-1}</" ios/Info.plist > "$APP/Info.plist"
 cp ios/AppIcon*.png "$APP/"
 if [ -f classes.zip ]; then cp classes.zip "$APP/"; fi
 xcrun strip -x "$APP/ShadowCode"
